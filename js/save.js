@@ -1,0 +1,45 @@
+// 저장: 이 기기(localStorage)에 두고, claude.ai 안에서는 내 계정에도 맞춰 폰과 PC가 이어집니다.
+import { HERO_KEYS, metaCost, EPISODES, RELICS, RELIC_MAX, MISSIONS, MISSION_DUST, MISSION_ALL } from './data.js';
+const KEY = 'kaun-td-v1', RUN = 'kaun-td-run-v1', mem = {}, N = EPISODES.length; // 이름을 바꿔도 예전 기록이 이어지게 열쇠는 그대로 둔다
+const get = k => { try { return JSON.parse(localStorage.getItem(k)) ?? mem[k] ?? null; } catch { return mem[k] || null; } }, put = (k, v) => { mem[k] = v; try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)); } catch { /* 저장이 막힌 환경 */ } };
+const num = v => (Number.isFinite(+v) && +v > 0 ? Math.floor(+v) : 0), obj = v => (v && typeof v === 'object' ? v : {});
+const zeros = () => Array(N).fill(0);
+const blank = () => ({ v: 2, earned: 0, lv: Object.fromEntries(HERO_KEYS.map(k => [k, 0])), stars: { normal: zeros(), hard: zeros() }, best: 0, seen: {}, tut: 0, eq: [], day: { d: '', p: {}, got: {} }, idle: 0, opt: { s: true, m: true, dmg: true, story: true, speed: 1 } });
+const OLD = [4, 9, 19, 24, 29, 39]; // 여섯 맵이던 때의 맵이 지금 몇 번째 편인지
+export function clean(d) {
+  const b = blank(); if (!d || typeof d !== 'object') return b; b.earned = num(d.earned); b.best = num(d.best); b.tut = num(d.tut); b.idle = num(d.idle);
+  for (const k of HERO_KEYS) b.lv[k] = Math.min(30, num(d.lv?.[k]));
+  for (const m of ['normal', 'hard']) { const a = Array.isArray(d.stars?.[m]) ? d.stars[m] : []; if (d.v === 2) b.stars[m] = b.stars[m].map((_, i) => Math.min(3, num(a[i]))); else OLD.forEach((e, i) => { b.stars[m][e] = Math.min(3, num(a[i])); }); }
+  for (const k of Object.keys(obj(d.seen))) if (/^[\w+]{1,20}$/.test(k)) b.seen[k] = 1;
+  if (Array.isArray(d.eq)) b.eq = [...new Set(d.eq.map(Number))].filter(i => RELICS[i]).slice(0, RELIC_MAX);
+  const y = obj(d.day); if (/^\d{4}-\d{2}-\d{2}$/.test(y.d)) { b.day.d = y.d; for (const k in MISSIONS) { b.day.p[k] = num(y.p?.[k]); if (y.got?.[k]) b.day.got[k] = 1; } if (y.got?.all) b.day.got.all = 1; }
+  b.opt = { s: d.opt?.s !== false, m: d.opt?.m !== false, dmg: d.opt?.dmg !== false, story: d.opt?.story !== false, speed: [1, 2, 3].includes(d.opt?.speed) ? d.opt.speed : 1 }; return b;
+}
+export const data = clean(get(KEY));
+export const spent = () => HERO_KEYS.reduce((s, k) => { for (let i = 0; i < data.lv[k]; i++) s += metaCost(i); return s; }, 0);
+export const dust = () => Math.max(0, data.earned - spent());
+// 보통에서 가장 멀리 깬 편 바로 다음까지 열린다
+export const reach = () => { for (let i = N - 1; i >= 0; i--) if (data.stars.normal[i]) return Math.min(N - 1, i + 1); return 0; };
+export const chapterStars = (c, m = 'normal') => data.stars[m].slice(c * 5, c * 5 + 5).reduce((a, b) => a + b, 0);
+// 유물 단계: 두목을 이기면 1, 보통 별 15개를 다 모으면 2, 어려움까지 다 깨면 3
+export const relicLv = c => { if (!data.stars.normal[c * 5 + 4]) return 0; const full = chapterStars(c) >= 15, hard = data.stars.hard.slice(c * 5, c * 5 + 5).every(v => v > 0); return 1 + full + hard; };
+export const relics = () => Object.fromEntries(data.eq.filter(i => relicLv(i)).map(i => [i, relicLv(i)]));
+
+// ── 오늘의 임무와 별등대 창고 ──
+const day = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+export function today() { const d = day(); if (data.day.d !== d) data.day = { d, p: {}, got: {} }; let s = [...d].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7); const L = Object.keys(MISSIONS), out = []; while (out.length < 3) { s = (Math.imul(s, 1103515245) + 12345) >>> 0; out.push(L.splice((s >>> 8) % L.length, 1)[0]); } return out; }
+export function count(k, n = 1) { if (!today().includes(k)) return false; const M = MISSIONS[k], o = data.day.p[k] || 0; if (o >= M.n) return false; data.day.p[k] = Math.min(M.n, o + n); return data.day.p[k] >= M.n; }
+export const ready = k => (k === 'all' ? today().every(m => data.day.got[m]) : (data.day.p[k] || 0) >= MISSIONS[k].n) && !data.day.got[k];
+export function claim(k) { today(); if (!ready(k)) return 0; data.day.got[k] = 1; const r = k === 'all' ? MISSION_ALL : MISSION_DUST; data.earned += r; save(); return r; }
+export const IDLE_MAX = 8; export const idleRate = () => 12 + 3 * data.stars.normal.filter(Boolean).length;
+export function idleDust() { const now = Date.now(); if (!data.idle || data.idle > now) { data.idle = now; put(KEY, data); } return Math.floor(Math.min(IDLE_MAX, (now - data.idle) / 36e5) * idleRate()); }
+export function claimIdle() { const r = idleDust(); if (r < 1) return 0; data.idle = Date.now(); data.earned += r; save(); return r; }
+export const gifts = () => today().filter(ready).length + (ready('all') ? 1 : 0) + (idleDust() >= idleRate() ? 1 : 0);
+
+let cloud = null, timer = 0; export let synced = false;
+export function save() { put(KEY, data); if (cloud) { clearTimeout(timer); timer = setTimeout(() => cloud.set(JSON.parse(JSON.stringify(data))).catch(() => {}), 1500); } }
+export const run = { get: () => get(RUN), set: v => put(RUN, v) };
+export async function connect(changed) { // 두 기기의 기록을 합칠 때는 늘 더 멀리 간 쪽을 남긴다
+  try { const [db, user] = await Promise.all([window.claude?.use?.('db'), window.claude?.use?.('user')]); if (!db || !user) return; const id = await user.id(); if (!id) return; const doc = db.doc('data/users/' + id + '/save'); const snap = await doc.get(); if (!snap.exists && snap.metadata?.fromCache) return;
+    if (snap.exists) { const d = clean(snap.data()); data.earned = Math.max(data.earned, d.earned); data.best = Math.max(data.best, d.best); data.tut = Math.max(data.tut, d.tut); data.idle = Math.max(data.idle, d.idle); for (const k of HERO_KEYS) data.lv[k] = Math.max(data.lv[k], d.lv[k]); for (const m of ['normal', 'hard']) data.stars[m] = data.stars[m].map((v, i) => Math.max(v, d.stars[m][i])); Object.assign(data.seen, d.seen); if (!data.eq.length) data.eq = d.eq; if (d.day.d > data.day.d) data.day = d.day; else if (d.day.d === data.day.d) { for (const k in MISSIONS) data.day.p[k] = Math.max(data.day.p[k] || 0, d.day.p[k] || 0); Object.assign(data.day.got, d.day.got); } }
+    cloud = doc; synced = true; save(); changed?.(); } catch { /* 계정 저장이 안 되면 이 기기에만 둔다 */ } }

@@ -1,0 +1,78 @@
+// 시작점: 화면, 규칙, 입력, 저장을 이어 붙이고 매 순간 돌립니다.
+import { Sim } from './sim.js'; import { View } from './view.js'; import { UI, $ } from './ui.js'; import * as snd from './audio.js';
+import { data, save, run, connect, relics, relicLv, count, reach } from './save.js'; import { ENEMIES, EPISODES, MISSIONS, MODS, HERO_KEYS, HEROES, DUOS, COLS, ROWS, epLabel } from './data.js';
+const G = { sim: null, view: null, ui: { sel: 0, drag: null, aiming: false, aim: null } }; let U; const STEP = 1 / 60; let acc = 0, last = 0, ended = false;
+const CUT = { 3: '#5ab4ff', 4: '#c060ff', 5: '#ffb52e' };
+const FAIL = { gold: '금화가 모자라요', cap: '자리가 없어요. 같은 친구를 합쳐 보세요', shard: '별조각이 모자라요', trial: '정령은 조금 뒤에 부를 수 있어요', skill: '적을 더 잡으면 별비가 차요' };
+
+G.layout = () => { if (!G.view) return; G.view.resize(innerWidth, innerHeight, U.rect()); };
+G.act = (f, a) => { const s = G.sim; if (!s || s.over) return; const r = s[f](a); if (f === 'autoMerge' && !r) { snd.play('fail'); U.toast('합칠 짝이 없어요'); } flush(); U.hud(); };
+G.aimToggle = () => { const s = G.sim; if (s.charge < s.skillNeed) return U.toast(FAIL.skill + ` (${s.charge}/${s.skillNeed})`); G.ui.aiming = !G.ui.aiming; G.ui.aim = null; G.ui.sel = 0; if (G.ui.aiming) U.toast('별비를 떨어뜨릴 곳을 눌러요'); U.hud(); };
+function begin(sim) { G.sim = sim; ended = false; acc = 0; Object.assign(G.ui, { sel: 0, drag: null, aiming: false, aim: null }); U.modal(); U.cache.ni = null; U.cache.sel = null; U.mode('play'); G.view.stage(sim.stage, sim); G.layout(); sim.events.length = 0; snd.setMood('play'); U.hud(); }
+G.start = (st, diff) => {
+  const end = st === 'endless', E = EPISODES[st]; run.set(null); begin(new Sim({ stage: end ? 0 : st, endless: end, diff: end ? 'normal' : diff, meta: data.lv, relics: relics(), seed: (Math.random() * 1e9) | 0 })); if (!end) U.pick = st;
+  const intro = () => { if (data.tut) U.banner(end ? '끝없는 밤' : `${epLabel(st)} ${E.name}`, E?.mod ? MODS[E.mod].name : '콩 수비대, 준비!'); };
+  if (!end && data.opt.story && E.talk.length && !data.seen['t' + st]) U.talk(E.talk, () => { data.seen['t' + st] = 1; save(); if (G.sim) intro(); }); else intro();
+};
+G.resume = () => { const r = run.get(); if (!r) return; try { begin(Sim.load(r, data.lv)); U.banner(G.sim.stage.name, '웨이브 ' + G.sim.wave + '부터'); if (!G.sim.endless) U.pick = G.sim.stageIndex; } catch (e) { console.warn(e); run.set(null); G.goHome(); } };
+G.goHome = () => { G.sim = null; U.hint(); U.mode('home'); G.view.home(); snd.setMood('home'); if (!U.lastPick) { U.lastPick = 1; U.pick = reach(); } U.home(); G.layout(); };
+// 첫 화면에 반짝이는 별가루
+const motes = Array.from({ length: 26 }, () => ({ x: Math.random(), y: Math.random(), s: Math.random(), p: Math.random() * 6 }));
+function twinkle(t) { const v = G.view, g = v.g2, w = v.w, h = v.h; g.clearRect(0, 0, w, h); for (const m of motes) { m.y -= 0.0004 + m.s * 0.0006; if (m.y < -0.05) { m.y = 1.02; m.x = Math.random(); } const a = 0.35 + 0.65 * Math.sin(t / 700 + m.p) ** 2, r = 2 + m.s * 4, x = (m.x + Math.sin(t / 2600 + m.p) * 0.02) * w, y = m.y * h; const G_ = g.createRadialGradient(x, y, 0, x, y, r * 2.4); G_.addColorStop(0, `rgba(255,246,200,${a})`); G_.addColorStop(0.3, `rgba(255,214,120,${a * 0.45})`); G_.addColorStop(1, 'rgba(255,200,120,0)'); g.fillStyle = G_; g.fillRect(x - r * 2.4, y - r * 2.4, r * 4.8, r * 4.8); } }
+
+const tally = (k, n) => { if (count(k, n)) { save(); U.toast(`임무 완료: ${MISSIONS[k].name}`); } };
+function flush() {
+  const s = G.sim; if (!s || !s.events.length) return; G.view.events(s);
+  for (const e of s.events) switch (e.t) {
+    case 'fire': snd.play({ kong: 'bean', ria: 'fire', jumi: 'ice', kaun: 'beam', rua: 'zap', 'kong+ria': 'bean', 'jumi+kong': 'ice', 'ria+rua': 'zap', 'kaun+rua': 'ice', 'jumi+kaun': 'beam' }[e.k]); break;
+    case 'boom': snd.play('boom'); break; case 'react': snd.play('react'); tally('react'); break; case 'die': snd.play(e.big ? 'big' : 'die'); tally('kill'); if (ENEMIES[e.type].boss) tally('boss'); if (e.type === 'spirit') tally('trial'); if (!data.seen[e.type]) { data.seen[e.type] = 1; save(); } break; case 'summon': if (e.how !== 'load') { snd.play('summon'); const h = s.hero(e.id); if (e.how === 'summon' && h?.tier === 3) U.cut(G.view.heroIcon(h.kind, 3), '★★★', HEROES[h.kind].name + ' 깜짝 소환!', CUT[3], 1.2); } break;
+    case 'lucky': { tally('lucky'); snd.play(e.res ? 'lucky' : 'coin'); const h = s.hero(e.id); if (h && e.res >= 3) U.cut(G.view.heroIcon(h.kind, h.tier), '★'.repeat(e.res), HEROES[h.kind].name + (e.res > 3 ? ' 전설 소환!' : ' 멋진 소환!'), CUT[e.res]); else U.toast(e.res ? `별 ${e.res}개 ${HEROES[h?.kind]?.name || ''} 소환!` : '꽝! 금화 25를 받았어요'); break; }
+    case 'merge': { tally('merge'); if (e.tier === 4) tally('awake'); snd.play('merge', e.tier); const h = s.hero(e.id); if (e.tier === 5 && h) U.cut(G.view.heroIcon(h.kind, 5), '★★★★★', HEROES[h.kind].name + ' 최고 별!', CUT[5]); break; } case 'fuse': snd.play('fuse'); U.cut(G.view.heroIcon(e.key, 6), DUOS[e.key].name, '콤비 탄생!', '#ff5fc8', 2); break; case 'train': snd.play('train'); break; case 'sell': case 'early': snd.play('coin'); break;
+    case 'fail': snd.play('fail'); U.toast(FAIL[e.why]); break; case 'leak': snd.play('leak'); break; case 'meteor': tally('meteor'); snd.play('meteor'); break; case 'impact': snd.play('big'); break; case 'trial': snd.play('boss'); U.toast('시험의 정령이 나타났어요!'); break;
+    case 'wave': { const b = e.title === '두목', w = s.info; snd.play(b ? 'boss' : 'wave'); snd.setMood(b ? 'boss' : 'play'); const boss = w.groups.find(g => ENEMIES[g.t].boss); U.banner(b ? ENEMIES[boss.t].name : '웨이브 ' + e.w, b ? (boss.mini ? '작아져서 다시 왔어요!' : '두목이 와요!') : e.title === '대장' ? '대장이 섞여 있어요' : '', b ? G.view.foeIcon(boss.t) : ''); break; }
+    case 'income': if (e.it) U.toast(`웨이브 보너스 +${e.clear}, 이자 +${e.it}`); break; case 'snap': run.set(s.saved); save(); break;
+  }
+  s.events.length = 0;
+}
+function finish() {
+  ended = true; const s = G.sim, o = s.over, id = s.stageIndex, first = o.win && !s.endless && !data.stars[s.diff][id], ch = Math.floor(id / 5), was = s.endless ? 0 : relicLv(ch); let r = s.reward(); if (first) r *= 2; data.earned += r;
+  if (s.endless) data.best = Math.max(data.best, o.wave); else if (o.win) { data.stars[s.diff][id] = Math.max(data.stars[s.diff][id], o.stars); tally('clear'); } data.tut = 1; const got = !s.endless && relicLv(ch) > was ? ch : -1; if (got >= 0 && !data.eq.includes(ch) && data.eq.length < 3) data.eq.push(ch);
+  save(); run.set(null); Object.assign(G.ui, { sel: 0, drag: null, aiming: false, aim: null }); U.hint(); snd.setMood('home'); snd.play(o.win ? 'win' : 'lose'); if (o.win) for (let i = 0; i < 6; i++) setTimeout(() => G.sim === s && G.view.burst((Math.random() - 0.5) * 5, 2, (Math.random() - 0.5) * 6, ['#ffd23f', '#ff7fb8', '#7fe0ff', '#9cf04a'], 40, { v: 3, up: 4, l: 1.3, s: 0.3, k: [12, 2, 0] }), i * 160);
+  setTimeout(() => { if (G.sim !== s) return; if (!s.endless && o.win && id < EPISODES.length - 1 && !data.stars.normal[id + 1]) U.pick = id + 1; const E = s.stage, show = () => G.sim === s && U.result(r, got, was); if (o.win && E.end && data.opt.story && !data.seen['z' + id]) U.talk(E.end, () => { data.seen['z' + id] = 1; save(); show(); }); else show(); }, o.win ? 1200 : 700);
+}
+
+// 처음 하는 사람을 위한 네 단계 안내
+function tutor() {
+  const s = G.sim; if (data.tut || !s || s.over || U.open || s.stageIndex !== 0) return U.cache.hint && U.hint(); if (G.ui.drag) return U.hint();
+  if (s.summons < 1) return U.hint('소환을 눌러 친구를 불러요', '#summon'); if (s.summons < 2) return U.hint('한 명 더 불러 볼까요?', '#summon');
+  if (!s.stats.merges && s.pairs()) { const a = s.heroes[0], p = G.view.toScreen(a.x - 3, 1.35, a.z - 4.5); return U.hint('같은 친구를 끌어다 겹치면 합쳐져요', p); }
+  if (!s.started) return s.gold >= s.summonCost && s.summons < 5 ? U.hint('금화만큼 더 불러 두세요', '#summon') : U.hint('준비됐으면 시작!', '#call'); if (s.wave === 3 && s.waveT < 7) { const b = $('#wavebar').getBoundingClientRect(); return U.hint('약점 속성 친구는 1.5배로 때려요', [b.left + b.width / 2, b.bottom + 74]); } if (s.wave > 3) { data.tut = 1; save(); } U.hint();
+}
+
+function input() {
+  const c = $('#gl'); let p = null; const cell = (x, y) => { const g = G.view.toGround(x, y); if (!g) return null; const X = Math.round(g[0]), Z = Math.round(g[1]); return X >= 0 && X < COLS && Z >= 0 && Z < ROWS ? X + ',' + Z : null; };
+  // 손가락이 캐릭터 머리를 눌러도 잡히게, 화면에서 가장 가까운 친구를 찾는다
+  const grab = (x, y) => { let b = null, bd = 1e9; const s = G.sim, [a] = G.view.toScreen(0, 0, 0), [e] = G.view.toScreen(1, 0, 0), R = Math.max(26, (e - a) * 0.62); for (const h of s.heroes) { const [hx, hy] = G.view.toScreen(h.x - 3, 0.42, h.z - 4.5), d = Math.hypot(hx - x, (hy - y) * 0.85); if (d < R && d < bd) { bd = d; b = h; } } return b; };
+  c.addEventListener('pointerdown', e => { snd.unlock(); const s = G.sim; if (!s || s.over || U.open || p) return; e.preventDefault(); try { c.setPointerCapture(e.pointerId); } catch { /* 자동 입력 */ } if (G.ui.aiming) { p = { id: e.pointerId, aim: true }; G.ui.aim = G.view.toGround(e.clientX, e.clientY); return; } const h = grab(e.clientX, e.clientY); p = { id: e.pointerId, x: e.clientX, y: e.clientY, h: h?.id, touch: e.pointerType === 'touch' }; });
+  c.addEventListener('pointermove', e => { if (G.ui.aiming && !p) G.ui.aim = G.view.toGround(e.clientX, e.clientY); if (!p || p.id !== e.pointerId) return; if (p.aim) { G.ui.aim = G.view.toGround(e.clientX, e.clientY); return; } if (!p.h) return; if (!G.ui.drag && Math.hypot(e.clientX - p.x, e.clientY - p.y) < 9) return; const y = e.clientY - (p.touch ? 26 : 0), g = G.view.toGround(e.clientX, y); if (g) { if (!G.ui.drag) { snd.play('tap'); G.ui.sel = 0; } G.ui.drag = { id: p.h, x: g[0] - 3, z: g[1] - 4.5, cell: cell(e.clientX, y) }; } });
+  const up = e => { if (!p || p.id !== e.pointerId) return; const q = p, d = G.ui.drag, s = G.sim; p = null; G.ui.drag = null; if (!s || s.over) return;
+    if (q.aim) { const a = G.ui.aim; G.ui.aiming = false; G.ui.aim = null; if (a && e.type === 'pointerup') s.skill(a[0], a[1]); } else if (d) { if (e.type === 'pointerup' && d.cell) s.drop(d.id, d.cell); } else if (e.type === 'pointerup') { const h = q.h && s.hero(q.h); G.ui.sel = h && G.ui.sel !== h.id ? h.id : 0; if (h) snd.play('tap'); } flush(); U.hud(); };
+  c.addEventListener('pointerup', up); c.addEventListener('pointercancel', up); c.addEventListener('contextmenu', e => e.preventDefault());
+  addEventListener('keydown', e => { if (!G.sim || e.repeat || e.ctrlKey || e.metaKey) return; if (!$('#talk').hidden) { if (['Space', 'Enter', 'Escape'].includes(e.code)) { e.preventDefault(); (e.code === 'Escape' ? $('#talk .skip') : $('#talk')).click(); } return; } if (e.code === 'KeyP' || e.code === 'Escape') { if (U.open && $('[data-a=c]')) $('[data-a=c]').click(); else if (G.ui.aiming) G.aimToggle(); else U.pause(); return; } if (U.open) return; const k = { Space: 'summon', KeyM: 'autoMerge', KeyN: 'call' }[e.code]; if (k) { e.preventDefault(); document.activeElement?.blur?.(); G.act(k); } else if (e.code === 'KeyQ') G.aimToggle(); else if (/^Digit[1-5]$/.test(e.code)) G.act('trainUp', HERO_KEYS[+e.code[5] - 1]); });
+  addEventListener('resize', G.layout); addEventListener('orientationchange', () => setTimeout(G.layout, 250)); document.addEventListener('visibilitychange', () => { snd.hush(document.hidden); if (document.hidden) save(); if (document.hidden && G.sim?.started && !G.sim.over) U.pause(); last = 0; });
+  c.addEventListener('webglcontextlost', e => { e.preventDefault(); U.toast('화면을 다시 그리는 중이에요'); }); c.addEventListener('webglcontextrestored', () => location.reload());
+}
+let hudT = 0;
+G.idle = true;
+function frame(t) {
+  requestAnimationFrame(frame); const raw = last ? t - last : 16; last = t; const dt = Math.min(0.05, raw / 1000), s = G.sim, V = G.view; let sp = 1;
+  if (s && !s.over && !U.open && !document.hidden) { sp = data.opt.speed; acc = Math.min(acc + dt * sp, 0.2); while (acc >= STEP) { s.step(STEP); acc -= STEP; if (s.offer || s.specAsk.length || s.over) { acc = 0; break; } } flush(); if (s.over) acc = 0; else if (s.specAsk.length) U.spec(); else if (s.offer) U.offer(); }
+  if (s?.over && !ended) finish();
+  if (s && (hudT += dt) > 0.08) { hudT = 0; U.hud(); tutor(); }
+  V.sync(s, U.open && s && !s.over ? 0.0001 : dt * (s && !s.over ? Math.sqrt(sp) : 1), G.ui); V.render(); if (s) V.overlay(s, dt, G.ui); else twinkle(t); if (!document.hidden && raw < 200) V.tuneQuality(raw);
+}
+async function boot() {
+  const bar = $('#load .bar i'), wait = () => new Promise(r => setTimeout(r, 0)); snd.init(data.opt); try { G.view = new View($('#gl'), $('#ov')); await G.view.load(u => { bar.style.width = u * 100 + '%'; }); } catch (e) { $('#load p').textContent = '이 브라우저에서는 3D 화면을 열 수 없어요. 크롬이나 삼성 인터넷 최신 버전으로 열어 주세요.'; console.warn(e); return; }
+  G.view.dmgOn = data.opt.dmg; U = new UI(G); G.U = U; U.icons(); input(); try { await Promise.race([document.fonts.load('20px Jua'), new Promise(r => setTimeout(r, 1500))]); } catch { /* 글꼴 없이도 시작 */ } G.goHome(); requestAnimationFrame(frame); $('#load').style.opacity = 0; setTimeout(() => $('#load').remove(), 450); new ResizeObserver(G.layout).observe($('#app')); connect(() => { if (!G.sim) U.home(true); });
+}
+window.kaun = G; G.EPS = EPISODES; boot();

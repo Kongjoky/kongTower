@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>콩타워</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#2a1660">
+<link rel="preload" href="fonts/jua.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/game.css">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<meta name="description" content="친구들을 소환하고 합쳐 별등대를 지키는 3D 타워 디펜스">
+</head>
+<body>
+<div id="app" data-mode="load">
+  <canvas id="gl" aria-label="게임 화면"></canvas>
+  <div id="art" aria-hidden="true"><div class="sky"></div></div>
+  <canvas id="ov" aria-hidden="true"></canvas>
+
+  <header id="hud">
+    <div class="row">
+      <button id="pause" class="ic" aria-label="잠깐 멈추기"></button>
+      <div class="pill life"><img src="img/i_heart.webp" alt="목숨"><b id="lives">20</b></div>
+      <div class="pill gold"><img src="img/i_coin.webp" alt="금화"><b id="gold">0</b></div>
+      <div class="pill shard"><img src="img/i_shard.webp" alt="별조각"><b id="shards">0</b></div>
+      <button id="speed" class="ic" aria-label="빠르기 바꾸기">x1</button>
+    </div>
+    <div id="wavebar"><div class="fill"></div><span id="wavetxt"></span><span id="weak"></span></div>
+    <button id="next" hidden aria-label="다음 적 살펴보기"></button>
+    <div id="boss" hidden><img alt=""><div><b></b><u><s></s><i></i></u></div></div>
+    <div id="nextinfo"></div>
+  </header>
+
+  <section id="dock">
+    <div id="row0"><div id="train"></div><div id="sel" hidden></div></div>
+    <div id="row1">
+      <button id="call" class="btn green"><b>시작</b><small></small></button>
+      <button id="skill" class="btn pink"><span class="ring"></span><img src="img/i_meteor.webp" alt=""><small>별비</small></button>
+      <button id="trial" class="btn blue"><img src="img/i_spirit.webp" alt=""><small>정령</small></button>
+      <button id="auto" class="btn teal"><img src="img/i_merge.webp" alt=""><small>합치기</small></button>
+    </div>
+    <div id="row2">
+      <button id="summon" class="btn big"><b>소환</b><small><img src="img/i_coin.webp" alt=""><span></span></small><em id="cap"></em></button>
+      <button id="lucky" class="btn violet"><b>별 소환</b><small><img src="img/i_shard.webp" alt=""><span>1</span></small></button>
+    </div>
+  </section>
+
+  <section id="home">
+    <h1><img src="img/logo.webp" alt="콩타워" width="774" height="537"></h1>
+    <div id="panel"><div id="tabbody"></div><nav id="tabs"></nav></div>
+  </section>
+
+  <div id="talk" hidden></div>
+  <div id="cut" aria-hidden="true"></div>
+  <div id="hint" hidden></div>
+  <div id="banner"></div>
+  <div id="toast" role="status"></div>
+  <div id="modal" hidden></div>
+  <div id="load"><img src="img/logo.webp" alt="콩타워" width="774" height="537"><div class="bar"><i></i></div><p>친구들을 부르는 중이에요</p></div>
+</div>
+<script type="module" src="js/main.js"></script>
+<script>if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('sw.js').then(() => navigator.serviceWorker.ready).then(r => setTimeout(() => r.active.postMessage('maps'), 4000)).catch(() => {}));</script>
+</body>
+</html>
