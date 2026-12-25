@@ -8,7 +8,7 @@ const FAIL = { gold: '금화가 모자라요', cap: '자리가 없어요. 같은
 G.layout = () => { if (!G.view) return; G.view.resize(innerWidth, innerHeight, U.rect()); };
 G.act = (f, a) => { const s = G.sim; if (!s || s.over) return; const r = s[f](a); if (f === 'autoMerge' && !r) { snd.play('fail'); U.toast('합칠 짝이 없어요'); } flush(); U.hud(); };
 G.aimToggle = () => { const s = G.sim; if (s.charge < s.skillNeed) return U.toast(FAIL.skill + ` (${s.charge}/${s.skillNeed})`); G.ui.aiming = !G.ui.aiming; G.ui.aim = null; G.ui.sel = 0; if (G.ui.aiming) U.toast('별비를 떨어뜨릴 곳을 눌러요'); U.hud(); };
-function begin(sim) { G.sim = sim; ended = false; acc = 0; Object.assign(G.ui, { sel: 0, drag: null, aiming: false, aim: null }); U.modal(); U.cache.ni = null; U.cache.sel = null; U.mode('play'); G.view.stage(sim.stage, sim); G.layout(); sim.events.length = 0; snd.setMood('play'); U.hud(); }
+function begin(sim) { G.sim = sim; ended = false; acc = 0; Object.assign(G.ui, { sel: 0, drag: null, aiming: false, aim: null }); U.modal(); U.cache.ni = null; U.cache.nx = null; U.cache.sel = null; U.mode('play'); G.view.stage(sim.stage, sim); G.layout(); sim.events.length = 0; snd.setMood('play'); U.hud(); }
 G.start = (st, diff) => {
   const end = st === 'endless', E = EPISODES[st]; run.set(null); begin(new Sim({ stage: end ? 0 : st, endless: end, diff: end ? 'normal' : diff, meta: data.lv, relics: relics(), seed: (Math.random() * 1e9) | 0 })); if (!end) U.pick = st;
   const intro = () => { if (data.tut) U.banner(end ? '끝없는 밤' : `${epLabel(st)} ${E.name}`, E?.mod ? MODS[E.mod].name : '콩 수비대, 준비!'); };
