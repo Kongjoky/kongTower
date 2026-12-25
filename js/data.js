@@ -35,7 +35,7 @@ export const HEROES = {
       { name: '번개 나비', desc: '번개가 4번 더 튀고, 튈수록 약해지지 않아요.' },
       { name: '독 나비', desc: '맞은 적이 5초 동안 최대 체력의 일부를 독으로 잃어요.' }] },
 };
-export const TIER_MULT = [1, 2.3, 5.4, 12.5, 29];
+export const TIER_MULT = [1, 2.4, 5.8, 14.2, 35];
 export const TIER_RANGE = 0.12;
 export const MAX_TIER = 5;
 
@@ -100,13 +100,13 @@ export const ENDLESS = { name: '끝없는 밤', theme: 'void', world: 6, boss: '
   paths: [[[3, -1], [3, 1], [6, 1], [6, 8], [0, 8], [0, 3], [4, 3], [4, 6], [2, 6]]], blocked: [[0, 0], [2, 9]] };
 
 export const RULES = {
-  waves: 20, lives: 20, startGold: 110, cap: 18,
-  summonBase: 20, summonStep: 1, sellRate: 0.5,
+  waves: 20, lives: 20, startGold: 110, cap: 10, campCap: 7, campCard: 2, pairLuck: 0.2,
+  summonBase: 20, summonStep: 2.5, sellRate: 0.5,
   interest: 0.08, interestCap: 25,
   waveMax: 26, waveGap: 2.2,
   baseHp: 34, growth: 1.30, late: 1.0,
   weak: 1.5, resist: 0.7,
-  trainBase: 30, trainStep: 18, trainGain: 0.14,
+  trainBase: 25, trainStep: 10, trainGain: 0.25,
   trialCd: 50, trialHp: 13,
   skillKills: 28,
   cardWaves: [2, 5, 8, 11, 14, 17],
@@ -133,7 +133,7 @@ export const CARDS = [
   { id: 'cold', name: '꽁꽁 약점', rar: 1, max: 2, icon: 'snow', desc: '느려진 적이 피해를 20% 더 받아요.' },
   { id: 'ember', name: '번지는 불씨', rar: 1, max: 1, icon: 'fire', desc: '리아에게 쓰러진 적이 터지며 주변에 피해를 줘요.' },
   { id: 'chain', name: '멀리 튀는 번개', rar: 1, max: 2, icon: 'bolt', desc: '번개가 2번 더 튀어요.' },
-  { id: 'camp', name: '넓은 막사', rar: 1, max: 2, icon: 'flag', desc: '동료를 3명 더 둘 수 있어요.' },
+  { id: 'camp', name: '넓은 막사', rar: 1, max: 2, icon: 'flag', desc: '동료를 2명 더 둘 수 있어요.' },
   { id: 'twin', name: '쌍둥이 소환', rar: 2, max: 1, icon: 'twin', desc: '소환할 때 18% 확률로 한 명이 더 와요.' },
   { id: 'fuse', name: '합체의 달인', rar: 2, max: 1, icon: 'merge', desc: '합칠 때 15% 확률로 별이 하나 더 붙어요.' },
   { id: 'meteor', name: '쏟아지는 별비', rar: 2, max: 1, icon: 'star', desc: '별비가 두 배로 강해지고 더 빨리 차요.' },

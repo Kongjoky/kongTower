@@ -80,7 +80,7 @@ export class Sim {
   // 지닌 유물의 값
   rel(i) { const l = this.relics[i]; return l ? RELICS[i].v[Math.min(3, l) - 1] : 0; }
   n(id) { return this.cards[id] || 0; }
-  get cap() { return (this.mod === 'camp' ? 12 : R.cap) + 3 * this.n('camp'); }
+  get cap() { return (this.mod === 'camp' ? R.campCap : R.cap) + R.campCard * this.n('camp'); }
   get summonCost() { return Math.round((R.summonBase + R.summonStep * this.summons) * (1 - 0.15 * this.n('cheap')) * (this.mod === 'camp' ? 0.75 : 1)); }
   trainCost(k) { return R.trainBase + R.trainStep * this.train[k]; }
   get skillNeed() { return Math.round(R.skillKills * (this.n('meteor') ? 0.7 : 1) * (this.mod === 'meteor' ? 0.5 : 1) * (1 - this.rel(1) / 100)); }
@@ -99,16 +99,19 @@ export class Sim {
   askSpec(h) { if (h.spec == null && !this.specAsk.includes(h.id)) this.specAsk.push(h.id); }
   chooseSpec(i) { const id = this.specAsk.shift(), h = this.hero(id); if (h) { h.spec = i; this.ev('spec', { id }); } }
   room() { return this.heroes.length < this.cap && this.freeCells().length > 0; }
+  // 자리가 꽉 차도 별 1개 친구가 있으면, 새로 온 친구가 그 친구와 바로 합쳐진다
+  canSummon() { return this.room() || this.heroes.some(h => h.tier === 1); }
   summon() {
-    if (this.over || this.gold < this.summonCost) return this.fail('gold'); if (!this.room()) return this.fail('cap');
+    if (this.over || this.gold < this.summonCost) return this.fail('gold'); if (!this.canSummon()) return this.fail('cap');
     this.gold -= this.summonCost; this.summons++;
+    if (!this.room()) { const L = this.heroes.filter(h => h.tier === 1), b = L[Math.floor(this.r() * L.length)]; b.tier++; this.stats.merges++; b.cd = 0.25; this.ev('merge', { id: b.id, tier: b.tier, fx: b.x, fz: b.z - 0.6 }); this.dirty(); return b; }
     const roll = () => { const q = this.r(); return [this.pickKind(), q < 0.02 ? 3 : q < 0.15 ? 2 : 1]; };
     let [k, t] = roll(); if (this.summons === 2) { k = this.heroes[0]?.kind || k; t = this.heroes[0]?.tier || t; }  // 첫 판에 합치기를 바로 해 볼 수 있게
     const h = this.add(k, t, null, 'summon');
     if (this.n('twin') && this.r() < 0.18 && this.room()) this.add(...roll(), null, 'summon');
     return h;
   }
-  pickKind() { const day = this.mod?.startsWith('day_') ? this.mod.slice(4) : null; if (day && this.r() < 0.25) return day; return HERO_KEYS[Math.floor(this.r() * 5)]; }
+  pickKind() { const day = this.mod?.startsWith('day_') ? this.mod.slice(4) : null; if (day && this.r() < 0.25) return day; const one = this.heroes.filter(h => h.tier === 1); if (one.length && this.r() < R.pairLuck) return one[Math.floor(this.r() * one.length)].kind; return HERO_KEYS[Math.floor(this.r() * 5)]; }
   fail(why) { this.ev('fail', { why }); return null; }
   lucky() {
     if (this.over || this.shards < 1) return this.fail('shard'); if (!this.room()) return this.fail('cap');

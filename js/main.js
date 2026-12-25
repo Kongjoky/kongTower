@@ -3,7 +3,7 @@ import { Sim } from './sim.js'; import { View } from './view.js'; import { UI, $
 import { data, save, run, connect, relics, relicLv, count, reach } from './save.js'; import { ENEMIES, EPISODES, MISSIONS, MODS, HERO_KEYS, HEROES, DUOS, COLS, ROWS, epLabel } from './data.js';
 const G = { sim: null, view: null, ui: { sel: 0, drag: null, aiming: false, aim: null } }; let U; const STEP = 1 / 60; let acc = 0, last = 0, ended = false;
 const CUT = { 3: '#5ab4ff', 4: '#c060ff', 5: '#ffb52e' };
-const FAIL = { gold: '금화가 모자라요', cap: '자리가 없어요. 같은 친구를 합쳐 보세요', shard: '별조각이 모자라요', trial: '정령은 조금 뒤에 부를 수 있어요', skill: '적을 더 잡으면 별비가 차요' };
+const FAIL = { gold: '금화가 모자라요', cap: '자리가 꽉 찼어요. 합치거나 단련해 보세요', shard: '별조각이 모자라요', trial: '정령은 조금 뒤에 부를 수 있어요', skill: '적을 더 잡으면 별비가 차요' };
 
 G.layout = () => { if (!G.view) return; G.view.resize(innerWidth, innerHeight, U.rect()); };
 G.act = (f, a) => { const s = G.sim; if (!s || s.over) return; const r = s[f](a); if (f === 'autoMerge' && !r) { snd.play('fail'); U.toast('합칠 짝이 없어요'); } flush(); U.hud(); };
