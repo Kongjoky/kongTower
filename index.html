@@ -60,6 +60,6 @@
   <div id="load"><img src="img/logo.webp" alt="콩타워" width="774" height="537"><div class="bar"><i></i></div><p>친구들을 부르는 중이에요</p></div>
 </div>
 <script type="module" src="js/main.js"></script>
-<script>if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('sw.js').then(() => navigator.serviceWorker.ready).then(r => setTimeout(() => r.active.postMessage('maps'), 4000)).catch(() => {}));</script>
+<script>if ('serviceWorker' in navigator) addEventListener('load', () => { const had = navigator.serviceWorker.controller; let done; navigator.serviceWorker.addEventListener('controllerchange', () => { if (!had || done) return; done = 1; const go = () => window.kaun?.sim ? setTimeout(go, 3000) : location.reload(); go(); }); navigator.serviceWorker.register('sw.js').then(() => navigator.serviceWorker.ready).then(r => setTimeout(() => r.active.postMessage('maps'), 4000)).catch(() => {}); });</script>
 </body>
 </html>
