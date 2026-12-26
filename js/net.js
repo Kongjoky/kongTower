@@ -22,7 +22,7 @@ export class Net {
   async start() {
     const F = this.F = this.F || await import('../lib/fb.js'), E = window.kongEmu; // kongEmu: 시험할 때 내 컴퓨터의 연습 서버로 잇는다
     if (!this.app) { this.app = F.initializeApp(CFG, this.name); this.auth = F.initializeAuth(this.app, { persistence: this.mem ? F.inMemoryPersistence : F.browserLocalPersistence }); this.db = F.getDatabase(this.app); if (E) { F.forceWebSockets(); F.connectAuthEmulator(this.auth, 'http://' + E.auth, { disableWarnings: true }); F.connectDatabaseEmulator(this.db, ...E.db); } }
-    await this.auth.authStateReady(); if (!this.auth.currentUser) await F.signInAnonymously(this.auth); this.uid = this.auth.currentUser.uid;
+    if (this.app) F.goOnline(this.db); await this.auth.authStateReady(); if (!this.auth.currentUser) await F.signInAnonymously(this.auth); this.uid = this.auth.currentUser.uid;
     if (!this.watching) { this.watching = 1; F.onValue(this.ref('.info/serverTimeOffset'), s => { this.skew = s.val() || 0; }); F.onValue(this.ref('.info/connected'), s => { this.online = !!s.val(); if (this.online) { this.acked = performance.now(); this.back(); } this.on.net?.(this.online); });
       // 방에 있는데 끊겼으면 오래 쉬지 말고 몇 초마다 다시 이어 본다
       setInterval(() => { if (this.code && !this.online && !document.hidden && navigator.onLine !== false) { F.goOffline(this.db); F.goOnline(this.db); } }, 4000); }
@@ -64,11 +64,21 @@ export class Net {
   async last() { const c = keep.get(); if (!c || this.code) return null; const r = await this.read(path(c)).catch(() => null); if (!r || (r.h !== this.uid && r.gu !== this.uid) || r.lf || r.solo || r.v !== NETV || this.now() - (r.t0 || r.at) > OLD) { this.sweep(); return null; } return { code: c, room: r }; }
   async sweep() { const c = keep.get(); keep.set(null); if (!c || c === this.code) return; const r = await this.read(path(c)).catch(() => null); if (r && (r.h === this.uid || r.gu === this.uid)) await this.F.remove(this.ref(path(c))).catch(() => {}); }
   enter(c, me) { this.code = c; this.me = me; keep.set(c); this.back(); let first = true; this.un = this.F.onValue(this.ref(path(c)), s => { if (this.code !== c) return; const v = s.val(); if (!v && first) return; first = false; this.room = v; if (v) this.tidy(); this.on.room?.(v); if (!v && this.code === c) this.drop(); }, () => {}); }
+  // 내가 쓴 채팅이 있는 곳. 연결이 끊기면 서버가 바로 지운다
+  talk() { return this.ref(path(this.code) + '/' + (this.me ? 'cg' : 'ch')); }
   // 이어질 때마다 '나 여기 있어요'를 다시 적는다
-  back() { if (!this.code) return; const k = this.me ? 'og' : 'oh', p = this.ref(path(this.code) + '/' + k); this.F.onDisconnect(p).set(0); this.write({ [k]: 1 }); if (this.sl != null) { this.sl = null; this.tidy(); } }
-  drop() { this.un?.(); this.un = null; if (this.code) this.F.onDisconnect(this.ref(path(this.code) + '/' + (this.me ? 'og' : 'oh'))).cancel().catch(() => {}); this.hide(); this.code = null; this.room = null; keep.set(null); }
+  back() { if (!this.code) return; const k = this.me ? 'og' : 'oh', p = this.ref(path(this.code) + '/' + k); this.F.onDisconnect(p).set(0); this.F.onDisconnect(this.talk()).remove(); this.write({ [k]: 1 }); if (this.sl != null) { this.sl = null; this.tidy(); } }
+  drop() { this.un?.(); this.un = null; if (this.code) this.F.onDisconnect(this.ref(path(this.code) + '/' + (this.me ? 'og' : 'oh'))).cancel().catch(() => {}); if (this.code) this.F.onDisconnect(this.talk()).cancel().catch(() => {}); this.hide(); this.code = null; this.room = null; keep.set(null); }
   // 혼자 이어서 할 때: 친구가 돌아오면 볼 수 있게 방은 두고, 다음에 켤 때 치운다
   part() { const c = this.code; this.drop(); keep.set(c); }
   // 나가기: 시작 전이면 자리만 비우고, 판 중이면 나갔다고 알린다. 마지막에 나가는 사람이 방을 지운다
   async leave() { const c = this.code, r = this.room, me = this.me; if (!c) return; this.drop(); const p = this.ref(path(c)); try { if (!r || r.lf || (me === 0 && !r.gu)) await this.F.remove(p); else if (me === 1 && r.st === 'wait') await this.F.update(p, { gu: null, gn: null, gm: null, gl: null, og: null, ch: null, cg: null }); else await this.F.update(p, { lf: this.uid, ch: null, cg: null }); } catch { /* 이미 없어진 방 */ } }
+
+  // ── 신고와 내 정보 지우기 ──
+  // 신고는 쓸 수만 있고 이용자는 아무도 읽을 수 없는 곳(reports)에 한 번 적는다. 운영자만 서버 관리 화면에서 본다
+  async report(id, o) { try { await late(this.F.set(this.ref('reports/' + id), { ...o, by: this.uid, at: this.F.serverTimestamp() }), 9000, 'slow'); return true; } catch (e) { console.warn('report', e.message); return false; } }
+  // 이 폰에서 온라인으로 들어간 적이 있는지
+  get known() { try { return !!this.uid || Object.keys(localStorage).some(k => k.startsWith('firebase:authUser:') && k.endsWith(':' + this.name)); } catch { return !!this.uid; } }
+  // 방과 익명 번호를 서버에서 지운다. 다음에 들어가면 새 번호를 받는다
+  async erase() { await this.open(); await this.leave(); await this.sweep(); const u = this.auth.currentUser; try { await late(u.delete(), 9000, 'slow'); } catch (e) { console.warn('erase', e.message); await this.auth.signOut(); } this.close(); this.ready = null; this.uid = null; }
 }
