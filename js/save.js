@@ -4,7 +4,7 @@ const KEY = 'kaun-td-v1', RUN = 'kaun-td-run-v1', mem = {}, N = EPISODES.length;
 const get = k => { try { return JSON.parse(localStorage.getItem(k)) ?? mem[k] ?? null; } catch { return mem[k] || null; } }, put = (k, v) => { mem[k] = v; try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)); } catch { /* 저장이 막힌 환경 */ } };
 const num = v => (Number.isFinite(+v) && +v > 0 ? Math.floor(+v) : 0), obj = v => (v && typeof v === 'object' ? v : {});
 const zeros = () => Array(N).fill(0);
-const blank = () => ({ v: 2, earned: 0, lv: Object.fromEntries(HERO_KEYS.map(k => [k, 0])), stars: { normal: zeros(), hard: zeros() }, best: 0, seen: {}, tut: 0, eq: [], day: { d: '', p: {}, got: {} }, idle: 0, opt: { s: true, m: true, dmg: true, story: true, speed: 1 } });
+const blank = () => ({ v: 2, earned: 0, lv: Object.fromEntries(HERO_KEYS.map(k => [k, 0])), stars: { normal: zeros(), hard: zeros() }, best: 0, seen: {}, tut: 0, eq: [], day: { d: '', p: {}, got: {} }, idle: 0, opt: { s: true, m: true, dmg: true, story: true, chat: true, speed: 1 } });
 const OLD = [4, 9, 19, 24, 29, 39]; // 여섯 맵이던 때의 맵이 지금 몇 번째 편인지
 export function clean(d) {
   const b = blank(); if (!d || typeof d !== 'object') return b; b.earned = num(d.earned); b.best = num(d.best); b.tut = num(d.tut); b.idle = num(d.idle);
@@ -13,7 +13,7 @@ export function clean(d) {
   for (const k of Object.keys(obj(d.seen))) if (/^[\w+]{1,20}$/.test(k)) b.seen[k] = 1;
   if (Array.isArray(d.eq)) b.eq = [...new Set(d.eq.map(Number))].filter(i => RELICS[i]).slice(0, RELIC_MAX);
   const y = obj(d.day); if (/^\d{4}-\d{2}-\d{2}$/.test(y.d)) { b.day.d = y.d; for (const k in MISSIONS) { b.day.p[k] = num(y.p?.[k]); if (y.got?.[k]) b.day.got[k] = 1; } if (y.got?.all) b.day.got.all = 1; }
-  b.opt = { s: d.opt?.s !== false, m: d.opt?.m !== false, dmg: d.opt?.dmg !== false, story: d.opt?.story !== false, speed: [1, 2, 3].includes(d.opt?.speed) ? d.opt.speed : 1 }; return b;
+  b.opt = { s: d.opt?.s !== false, m: d.opt?.m !== false, dmg: d.opt?.dmg !== false, story: d.opt?.story !== false, chat: d.opt?.chat !== false, speed: [1, 2, 3].includes(d.opt?.speed) ? d.opt.speed : 1 }; return b;
 }
 export const data = clean(get(KEY));
 export const spent = () => HERO_KEYS.reduce((s, k) => { for (let i = 0; i < data.lv[k]; i++) s += metaCost(i); return s; }, 0);

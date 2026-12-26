@@ -1,0 +1,19 @@
+<!DOCTYPE html><meta charset="utf-8"><title>연결 시험</title><pre id="o">시작</pre><script type="module">
+import {Net,nickName} from './js/net.js';import {Coop,Versus} from './js/duo.js';import {HERO_KEYS} from './js/data.js';
+const o=document.querySelector('#o'),log=(...a)=>{o.textContent+='\n'+a.map(x=>typeof x==='string'?x:JSON.stringify(x)).join(' ')},wait=t=>new Promise(r=>setTimeout(r,t)),R=Math.random;addEventListener('error',e=>log('오류',e.message));addEventListener('unhandledrejection',e=>log('오류',String(e.reason)));
+const N=[new Net('t1',true),new Net('t2',true)];let core=[null,null],rd=[-1,-1],chat=[0,0],closed=[0,0];
+try{let t=performance.now();await Promise.all(N.map(n=>n.open()));log('1 연결',Math.round(performance.now()-t)+'ms',N[0].uid!==N[1].uid?'두 사람':'같은 사람!!');N[1].watch();
+N.forEach((n,i)=>{n.on.room=v=>{if(!v){closed[i]++;return}if(v.st==='play'&&v.rd!==rd[i]){rd[i]=v.rd;core[i]=v.m==='vs'?new Versus(n,v,i):new Coop(n,v,i)}core[i]?.see(v);const c=v['c'+(i?'h':'g')];if(c)chat[i]=Object.values(c).at(-1).x}});
+const run=async(sec,act)=>{const e=performance.now()+sec*1000;let l=performance.now(),k=0;while(performance.now()<e){await wait(16);const n=performance.now(),d=Math.min(.25,(n-l)/1000);l=n;for(const i of [0,1]){core[i].frame(d);if(R()<.03)act(i)}}};
+const act=i=>{const c=core[i],s=c.sim;if(!s||s.over)return;const w=c.kind==='vs'?0:i;s.cur=s.P[w];if(s.offer)c.cmd('card',s.offer[0]);else if(s.specAsk.length)c.cmd('spec',[0,s.specAsk[0]]);else if(!s.started&&c.kind==='coop'&&s.summons>2)c.cmd('call');else{const q=R();c.cmd(q<.6?'summon':q<.8?'autoMerge':'trainUp',q<.8?undefined:HERO_KEYS[Math.floor(R()*5)]);if(c.kind==='vs'&&q>.9)c.cmd('send',0)}s.cur=s.P[0]};
+for(const m of ['coop','vs']){t=performance.now();const code=await N[0].create({mode:m,ep:0,diff:'normal',pub:true,nick:[1,2],meta:{lv:{},rl:{}}});log('2 방 만들기',m,Math.round(performance.now()-t)+'ms');await wait(2500);log('3 열린 방 목록에 보임',N[1].rooms().some(r=>r.c===code),N[1].rooms().length);
+t=performance.now();await N[1].join(code,{nick:[3,4],meta:{lv:{},rl:{}}});log('4 들어가기',Math.round(performance.now()-t)+'ms');await wait(1500);log('5 목록에서 사라짐',!N[1].rooms().some(r=>r.c===code),'손님 보임',nickName(N[0].room.gn));
+N[0].write({['ch/k1']:{n:1,x:'안녕'}});N[1].write({['cg/k1']:{n:1,x:'반가워'}});await wait(1200);log('6 채팅',chat);
+N[0].write({st:'play',rd:1,seed:77,t0:Math.round(N[0].now()+3000),hm:{lv:{},rl:{}}});await wait(1500);if(!core[0]||!core[1])throw new Error('시작 안 됨');
+await run(25,act);const inf=()=>core.map(c=>({T:c.T??c.n,ack:c.ack,wave:c.sim.wave,lives:c.sim.lives,h:c.sim.heroes.length,fix:c.fixes,still:c.still,other:c.other&&{w:c.other.w,l:c.other.l}}));log('7 플레이',inf());
+const code_=N[1].code;const off=setInterval(()=>N[1].F.goOffline(N[1].db),200);await run(8,act);clearInterval(off);log('8 손님 끊음',inf());N[1].F.goOnline(N[1].db);await run(12,act);log('9 다시 이음',inf());
+if(m==='coop'){log('10 두 판이 어긋난 횟수',core[1].fixes,'견준 차례',Math.floor(core[1].T/25))}else{core[1].sim.lives=0;core[1].sim.finish(false);await run(4,()=>{});log('10 결과',core.map(c=>c.end))}
+await N[0].leave();await wait(1200);log('11 나간 것 알림',core[1].left||N[1].room?.lf&&'left');await N[1].leave();await wait(800);log('12 방 지워짐',(await N[0].read('rooms/KT-R-'+code))===null);core=[null,null];rd=[-1,-1];chat=[0,0]}
+}catch(e){log('실패',e.message,(e.stack||'').slice(0,300))}
+for(const n of N)try{await n.auth.currentUser.delete()}catch(e){log('정리',e.message)}log('끝');
+</script>
