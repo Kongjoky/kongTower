@@ -15,7 +15,7 @@
 <body>
 <div id="app" data-mode="load">
   <canvas id="gl" aria-label="게임 화면"></canvas>
-  <div id="art" aria-hidden="true"><div class="sky"></div></div>
+  <div id="art" aria-hidden="true"><div class="sky"></div><div id="hill"></div></div>
   <canvas id="ov" aria-hidden="true"></canvas>
 
   <header id="hud">
@@ -49,10 +49,15 @@
   </section>
 
   <section id="home">
-    <h1><img src="img/logo.webp" alt="콩타워" width="774" height="537"></h1>
     <div id="panel"><div id="tabbody"></div><nav id="tabs"></nav></div>
   </section>
 
+  <section id="maker" hidden>
+    <header><button class="bk" data-done aria-label="첫 화면으로"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M17 2v20L5 12z"/></svg></button><h2>내 캐릭터 꾸미기</h2><span class="hnum"></span></header>
+    <div class="mkv"><canvas id="mkcv" aria-label="내 캐릭터"></canvas><button class="btn blue dice" data-dice><b>아무거나</b></button><button class="btn green okb" data-done><b>다 됐어요</b></button></div>
+    <nav class="mtabs"></nav><div class="mbody"></div>
+  </section>
+  <div id="open" hidden><div class="sky"></div><h1><img src="img/logo.webp" alt="콩타워" width="774" height="537"></h1><p>눌러서 시작</p></div>
   <div id="talk" hidden></div>
   <div id="cut" aria-hidden="true"></div>
   <div id="chat" hidden></div>

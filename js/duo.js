@@ -1,14 +1,17 @@
 // 둘이 한 판을 하는 방법. 연결은 net.js, 규칙은 sim.js가 맡고 여기서는 두 폰의 시간을 맞춥니다.
-import { Sim } from './sim.js'; import { HERO_KEYS, SENDS, EMOTES } from './data.js';
+import { Sim } from './sim.js'; import { HERO_KEYS, ALL_KEYS, RELICS, EPISODES, SENDS, EMOTES } from './data.js'; import { cleanLook } from './look.js';
 export const STEP = 1 / 60; const TURN = 0.2, RING = 64, AHEAD = 15, SIGN = 25;
 const val = o => Object.values(o || {}).filter(Boolean), int = (v, a, b) => { v = Math.floor(+v); return v >= a && v <= b ? v : null; };
-const wrap = m => ({ meta: Object.fromEntries(HERO_KEYS.map(k => [k, int(m?.lv?.[k], 0, 30) || 0])), relics: Object.fromEntries(Object.entries(m?.rl || {}).filter(([k, v]) => int(k, 0, 7) != null && int(v, 1, 3)).slice(0, 3)) });
-export const makeSim = r => new Sim({ stage: int(r.e, 0, 39) || 0, diff: r.d === 'hard' ? 'hard' : 'normal', seed: int(r.seed, 1, 2e9) || 1, mode: r.m === 'vs' ? 'vs' : 'coop', players: r.m === 'vs' ? [{}] : [wrap(r.hm), wrap(r.gm)] });
+// 친구가 보낸 캐릭터. 모르는 값이면 기본 모습으로
+export const lookOf = m => cleanLook(m?.me?.l);
+const meOf = (m, lv) => { const l = lookOf(m); return { ab: l[10], sp: l[11], lv: lv ?? (int(m?.me?.v, 1, 99) || 1) }; };
+const wrap = m => ({ me: meOf(m), meta: Object.fromEntries(HERO_KEYS.map(k => [k, int(m?.lv?.[k], 0, 30) || 0])), relics: Object.fromEntries(Object.entries(m?.rl || {}).filter(([k, v]) => int(k, 0, RELICS.length - 1) != null && int(v, 1, 3)).slice(0, 3)) });
+export const makeSim = (r, me = 0) => new Sim({ stage: int(r.e, 0, EPISODES.length - 1) || 0, diff: r.d === 'hard' ? 'hard' : 'normal', seed: int(r.seed, 1, 2e9) || 1, mode: r.m === 'vs' ? 'vs' : 'coop', players: r.m === 'vs' ? [{ me: meOf(me ? r.gm : r.hm, 0) }] : [wrap(r.hm), wrap(r.gm)] });
 
 // 협동: 방장이 0.2초마다 '이번 차례에 할 일'을 정해 보내고, 두 폰이 똑같은 차례를 똑같이 돌린다
 const CMD = { // 받은 말이 바른지 보고 규칙에 넘긴다
   summon: s => s.summon(), lucky: s => s.lucky(), autoMerge: s => s.autoMerge(), call: s => s.call(), trial: s => s.trial(), gift: s => s.gift(),
-  pick: (s, a) => HERO_KEYS.includes(a) && s.pick(a), trainUp: (s, a) => HERO_KEYS.includes(a) && s.trainUp(a), sell: (s, a) => s.sell(+a), drop: (s, a) => s.drop(+a?.[0], String(a?.[1])), skill: (s, a) => Number.isFinite(a?.[0]) && Number.isFinite(a?.[1]) && s.skill(a[0], a[1]),
+  setAim: (s, a) => s.setAim(+a?.[0], int(a?.[1], 0, 3) ?? 0), pick: (s, a) => ALL_KEYS.includes(a) && s.pick(a), trainUp: (s, a) => ALL_KEYS.includes(a) && s.trainUp(a), sell: (s, a) => s.sell(+a), drop: (s, a) => s.drop(+a?.[0], String(a?.[1])), skill: (s, a) => Number.isFinite(a?.[0]) && Number.isFinite(a?.[1]) && s.skill(a[0], a[1]),
   card: (s, a) => s.chooseCard(String(a)), spec: (s, a) => s.cur.specAsk.includes(+a?.[1]) && s.chooseSpec(a[0] ? 1 : 0, +a[1]),
 };
 export class Coop {
@@ -51,7 +54,7 @@ export class Coop {
 // 겨루기: 각자 자기 판을 돌린다. 시작 시각이 같아서 어느 쪽도 멈추거나 빨리 할 수 없다
 export const GONE = 25;
 export class Versus {
-  constructor(link, room, me, saved) { Object.assign(this, { link, me, kind: 'vs', rd: room.rd, t0: room.t0, sim: makeSim(room), n: 0, xs: 0, xn: 0, beat: 0, other: null, still: 0, quiet: 0, end: null, left: null }); if (saved?.rd === room.rd && saved.c === link.code) { this.sim = Sim.restore(saved.d); this.n = saved.n; this.xs = saved.xs; this.xn = saved.xn; this.swap = true; } this.see(room); }
+  constructor(link, room, me, saved) { Object.assign(this, { link, me, kind: 'vs', rd: room.rd, t0: room.t0, sim: makeSim(room, me), n: 0, xs: 0, xn: 0, beat: 0, other: null, still: 0, quiet: 0, end: null, left: null }); if (saved?.rd === room.rd && saved.c === link.code) { this.sim = Sim.restore(saved.d); this.n = saved.n; this.xs = saved.xs; this.xn = saved.xn; this.swap = true; } this.see(room); }
   key(i) { return i ? 'g' : 'h'; }
   see(r) {
     if (!r || r.rd !== this.rd || this.end) return; const o = 1 - this.me, b = r['b' + this.key(o)]; if (b && b.n !== this.other?.n) { this.other = b; this.still = 0; } if (r.lf && r.lf !== this.link.uid) this.left = 'left';

@@ -1,17 +1,21 @@
 // 둘이 하기의 연결. 방은 rooms/KT-R-<여섯 자리>, 누구나 보는 목록은 rooms/KT-P<번호> 스물네 칸에만 씁니다.
 import { _t } from './i18n.js';
+import { mask, guard } from './chat.js';
 // 같은 서버를 쓰는 다른 게임의 자료는 읽지도 쓰지도 않습니다.
-export const NETV = 1; // 규칙이나 주고받는 말이 바뀌면 올린다. 다르면 같은 방에 못 들어간다
+export const NETV = 2; // 규칙이나 주고받는 말이 바뀌면 올린다. 다르면 같은 방에 못 들어간다
 const CFG = { apiKey: 'AIzaSyDFsnHX4B9OQ_sKTJHX1M2iKPt48dRlw4Y', authDomain: 'kongkong-party.firebaseapp.com', databaseURL: 'https://kongkong-party-default-rtdb.asia-southeast1.firebasedatabase.app', projectId: 'kongkong-party', appId: '1:928678207797:web:9cb4192ba973fe6c88ac7c' };
 const SLOTS = 24, OLD = 3 * 36e5, KEY = 'kong-room';
 const slot = i => 'rooms/KT-P' + String(i).padStart(2, '0'), path = c => 'rooms/KT-R-' + c;
 const late = (p, ms, why) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error(why)), ms))]);
 const keep = { get() { try { return localStorage.getItem(KEY); } catch { return null; } }, set(v) { try { v ? localStorage.setItem(KEY, v) : localStorage.removeItem(KEY); } catch { /* 저장이 막힌 곳 */ } } };
 
-// 별명은 낱말 둘을 골라 만든다. 번호만 오가므로 아무 글이나 적어 보낼 수 없다
+// 별명은 낱말 둘의 번호로 만든다. 직접 쓴 아이디도 있으면 함께 보낸다
 export const NICK = [[_t('용감한'), _t('반짝이는'), _t('씩씩한'), _t('졸린'), _t('날쌘'), _t('웃는'), _t('든든한'), _t('통통한'), _t('노래하는'), _t('춤추는'), _t('꿈꾸는'), _t('똑똑한'), _t('따뜻한'), _t('신나는'), _t('조용한'), _t('배고픈'), _t('하늘을 나는'), _t('숨은'), _t('빛나는'), _t('느긋한')], [_t('콩알'), _t('별똥별'), _t('고래'), _t('토끼'), _t('펭귄'), _t('여우'), _t('고양이'), _t('강아지'), _t('판다'), _t('다람쥐'), _t('부엉이'), _t('거북이'), _t('구름'), _t('달님'), _t('도토리'), _t('당근'), _t('만두'), _t('호빵'), _t('로켓'), _t('눈사람')]];
 const at = (L, i) => L[((Math.floor(+i) || 0) % L.length + L.length) % L.length];
-export const nickName = n => at(NICK[0], n?.[0]) + ' ' + at(NICK[1], n?.[1]);
+// 아이디에 쓸 수 있는 글자만 남긴다
+export const tidyId = t => [...String(t || '').normalize('NFC').replace(/[^\p{L}\p{N} _.!?~-]/gu, '').replace(/\s+/g, ' ').trim()].slice(0, 10).join('');
+// 직접 쓴 아이디는 셋째 값. 받은 것은 다시 가려 보고, 보호자 확인을 안 한 폰에서는 낱말 별명으로 보여 준다
+export const nickName = n => { const t = typeof n?.[2] === 'string' ? mask(tidyId(n[2])) : ''; return t && !t.includes('*') && guard.ok ? t : at(NICK[0], n?.[0]) + ' ' + at(NICK[1], n?.[1]); };
 
 export class Net {
   constructor(name = 'kongtower', mem = false) { this.name = name; this.mem = mem; this.uid = null; this.online = false; this.room = null; this.code = null; this.me = 0; this.list = {}; this.off = []; this.acked = 0; this.skew = 0; this.on = { room: null, list: null, net: null }; }
