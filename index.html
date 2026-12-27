@@ -1,8 +1,8 @@
 <!DOCTYPE html>
-<html lang="ko">
+<html lang="en">
 <head>
 <meta charset="utf-8">
-<title>콩타워</title>
+<title>Kong Tower</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#2a1660">
 <link rel="preload" href="fonts/jua.woff2" as="font" type="font/woff2" crossorigin>
@@ -10,7 +10,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
-<meta name="description" content="친구들을 소환하고 합쳐 별등대를 지키는 3D 타워 디펜스">
+<meta name="description" content="Summon and merge cute heroes to guard the star lighthouse in this 3D tower defense">
 </head>
 <body>
 <div id="app" data-mode="load">
@@ -75,6 +75,7 @@
   <div id="modal" hidden></div>
   <div id="load"><img src="img/logo.webp" alt="콩타워" width="774" height="537"><div class="bar"><i></i></div><p>친구들을 부르는 중이에요</p></div>
 </div>
+<script>(() => { let v = null; try { v = localStorage.getItem('kong-lang') || (localStorage.getItem('kaun-td-v1') && /^ko/i.test(navigator.language || '') ? 'ko' : 'en'); } catch { /* 저장이 막힌 곳 */ } if (v !== 'ko') { const e = document.getElementById('load'); e.querySelector('img').src = 'img/logo_en.webp'; e.querySelector('p').textContent = "Calling your friends"; } })();</script>
 <script type="module" src="js/main.js"></script>
 <script>if ('serviceWorker' in navigator) addEventListener('load', () => { const had = navigator.serviceWorker.controller; let done; navigator.serviceWorker.addEventListener('controllerchange', () => { if (!had || done) return; done = 1; const go = () => window.kaun?.sim ? setTimeout(go, 3000) : location.reload(); go(); }); navigator.serviceWorker.register('sw.js').then(() => navigator.serviceWorker.ready).then(r => setTimeout(() => r.active.postMessage('maps'), 4000)).catch(() => {}); });</script>
 </body>

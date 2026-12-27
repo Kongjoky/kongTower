@@ -2,7 +2,8 @@
 // _t`웨이브 ${n}` 은 '웨이브 {0}' 을 찾습니다. HTML은 꺾쇠 밖의 글만 따로 찾습니다.
 import EN from './en.js';
 const KEY = 'kong-lang', HAN = /[ㄱ-ㅎㅏ-ㅣ가-힣]/;
-const pickLang = () => { try { const v = localStorage.getItem(KEY); if (v === 'ko' || v === 'en') return v; if (localStorage.getItem('kaun-td-v1')) return 'ko'; } catch { /* 저장이 막힌 곳 */ } return typeof navigator !== 'undefined' && typeof document !== 'undefined' && navigator.language && !/^ko/i.test(navigator.language) ? 'en' : 'ko'; };
+// 기본은 영어. 예전부터 하던 한국어 폰만 한국어로 이어 가고, 정한 말은 적어 두어 다음에도 그대로 쓴다
+const pickLang = () => { if (typeof document === 'undefined') return 'ko'; try { let v = localStorage.getItem(KEY); if (v !== 'ko' && v !== 'en') { v = localStorage.getItem('kaun-td-v1') && /^ko/i.test(navigator.language || '') ? 'ko' : 'en'; localStorage.setItem(KEY, v); } return v; } catch { return 'en'; } };
 export const lang = globalThis.kongLang || pickLang();
 export function setLang(l) { try { localStorage.setItem(KEY, l); } catch { /* 저장이 막힌 곳 */ } location.reload(); }
 // 글을 토막으로 나눈다: f(열쇠) 가 바뀐 글을 돌려준다
@@ -16,5 +17,5 @@ export function _t(s, ...v) {
   if (lang === 'ko') return s.reduce((a, t, i) => a + (i ? v[i - 1] : '') + t, ''); let r = memo.get(s); if (!r) { const t = parts(s.reduce((a, q, i) => a + (i ? `\u0001${i - 1}\u0001` : '') + q, ''), find).split(/\u0001(\d+)\u0001/); memo.set(s, r = t); } return r.map((t, i) => (i % 2 ? v[t] : t)).join('');
 }
 export function page(root) { // 처음부터 적혀 있는 글
-  document.documentElement.lang = lang; if (lang === 'ko') return; document.title = 'Kong Tower'; const w = document.createTreeWalker(root, 4); while (w.nextNode()) { const n = w.currentNode; if (HAN.test(n.data) && !/SCRIPT|STYLE/.test(n.parentNode.nodeName)) n.data = _t(n.data); } for (const e of root.querySelectorAll('[aria-label],[alt],[placeholder]')) for (const a of ['aria-label', 'alt', 'placeholder']) { const t = e.getAttribute(a); if (t && HAN.test(t)) e.setAttribute(a, _t(t)); }
+  document.documentElement.lang = lang; if (lang === 'ko') { document.title = '콩타워'; return; } document.title = 'Kong Tower'; const w = document.createTreeWalker(root, 4); while (w.nextNode()) { const n = w.currentNode; if (HAN.test(n.data) && !/SCRIPT|STYLE/.test(n.parentNode.nodeName)) n.data = _t(n.data); } for (const e of root.querySelectorAll('[aria-label],[alt],[placeholder]')) for (const a of ['aria-label', 'alt', 'placeholder']) { const t = e.getAttribute(a); if (t && HAN.test(t)) e.setAttribute(a, _t(t)); }
 }
