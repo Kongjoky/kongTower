@@ -1,8 +1,8 @@
 // 움직임: 숨쉬기, 공격, 걷기, 날기. 뼈 번호는 몸1 머리2 머리카락3 왼팔4 오른팔5 무기6 다리7,8 망토9 날개10,11 도는것12
 import { root, joint } from './crowd.js';
 const S = Math.sin, C_ = Math.cos, cl = (x, a, b) => Math.max(a, Math.min(b, x));
-export const FACE = { kong: 0, ria: 5, jumi: 10, kaun: 15, rua: 20, geon: 48, mira: 53 };  // 얼굴 그림 자리: 기본, 깜빡, 싸움, 기쁨, 아픔
-const STYLE = { kong: { arm: -0.5, back: 0.5, z: -0.07, tw: -0.35 }, ria: { arm: -1.5, back: 1.1, z: 0.09, tw: 0.35 }, jumi: { arm: -1.1, back: 0.5, z: 0.06, tw: 0.25 }, kaun: { arm: -1.7, back: 1.3, z: 0.1, tw: 0.45 }, rua: { arm: -1.4, back: 0.6, z: 0.05, tw: 0.2 }, geon: { arm: -1.7, back: 1.7, z: 0.13, tw: 0.4 }, mira: { arm: -1.2, back: 0.6, z: 0.05, tw: 0.22 }, star: { arm: -2.2, back: 0.6, z: 0.02, tw: 0.1 } };
+export const FACE = { kong: 0, ria: 5, jumi: 10, kaun: 15, rua: 20, geon: 48, mira: 53, soon: 58 };  // 얼굴 그림 자리: 기본, 깜빡, 싸움, 기쁨, 아픔
+const STYLE = { kong: { arm: -0.5, back: 0.5, z: -0.07, tw: -0.35 }, ria: { arm: -1.5, back: 1.1, z: 0.09, tw: 0.35 }, jumi: { arm: -1.1, back: 0.5, z: 0.06, tw: 0.25 }, kaun: { arm: -1.7, back: 1.3, z: 0.1, tw: 0.45 }, rua: { arm: -1.4, back: 0.6, z: 0.05, tw: 0.2 }, geon: { arm: -1.7, back: 1.7, z: 0.13, tw: 0.4 }, mira: { arm: -1.2, back: 0.6, z: 0.05, tw: 0.22 }, soon: { arm: -1.6, back: 0.9, z: 0.05, tw: 0.4 }, star: { arm: -2.2, back: 0.6, z: 0.02, tw: 0.1 } };
 // v: { x,y,z, yaw, s, t(시간), kick(1→0), wind(0→1), sq(눌림), air, still }
 // o.model: 내 캐릭터처럼 이름이 따로 있는 모델. 그때 k는 움직임을 빌려 올 친구
 export function hero(C, k, form, v, o) {

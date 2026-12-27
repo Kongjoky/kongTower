@@ -2,7 +2,7 @@
 import { _t } from './i18n.js';
 import { mask, guard } from './chat.js';
 // 같은 서버를 쓰는 다른 게임의 자료는 읽지도 쓰지도 않습니다.
-export const NETV = 2; // 규칙이나 주고받는 말이 바뀌면 올린다. 다르면 같은 방에 못 들어간다
+export const NETV = 3; // 규칙이나 주고받는 말이 바뀌면 올린다. 다르면 같은 방에 못 들어간다
 const CFG = { apiKey: 'AIzaSyDFsnHX4B9OQ_sKTJHX1M2iKPt48dRlw4Y', authDomain: 'kongkong-party.firebaseapp.com', databaseURL: 'https://kongkong-party-default-rtdb.asia-southeast1.firebasedatabase.app', projectId: 'kongkong-party', appId: '1:928678207797:web:9cb4192ba973fe6c88ac7c' };
 const SLOTS = 24, OLD = 3 * 36e5, KEY = 'kong-room';
 const slot = i => 'rooms/KT-P' + String(i).padStart(2, '0'), path = c => 'rooms/KT-R-' + c;

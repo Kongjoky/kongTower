@@ -24,7 +24,7 @@ export class Friend {
   // 보호자 확인이 꺼져 있으면 직접 쓴 아이디는 보내지 않는다
   get mine() { return guard.ok ? this.nick : this.nick.slice(0, 2); }
   roll() { this.nick = [rnd(NICK[0].length), rnd(NICK[1].length)]; ls.set('kong-nick', this.nick); }
-  meta() { return { lv: { ...data.lv }, rl: relics(), me: { l: look(), v: level() } }; }
+  meta() { return { lv: { ...data.lv }, rl: relics(), me: { l: look(), v: level(), tr: data.me.tr } }; }
   // 친구가 꾸민 캐릭터를 옷장에 걸어 둔다
   dressMate(r = this.net.room) { const m = r && (this.net.me ? r.hm : r.gm); if (!m || this.G.sim) return; const l = lookOf(m), k = l.join(); if (this.mk === k) return; this.mk = k; this.G.view.dress(1, l); this.G.view.shoot(1); }
   him() { const r = this.net.room; return r ? (this.net.me ? r.hn : r.gn) : null; }

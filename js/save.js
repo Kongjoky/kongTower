@@ -1,17 +1,17 @@
 // 저장: 이 기기(localStorage)에 두고, claude.ai 안에서는 내 계정에도 맞춰 폰과 PC가 이어집니다.
-import { HERO_KEYS, metaCost, EPISODES, RELICS, RELIC_MAX, MISSIONS, MISSION_DUST, MISSION_ALL, FEATS, FEAT_DUST, DAILY } from './data.js';
-import { DEFAULT, cleanLook, levelOf } from './look.js';
+import { HERO_KEYS, metaCost, EPISODES, RELICS, RELIC_MAX, MISSIONS, MISSION_DUST, MISSION_ALL, FEATS, FEAT_DUST, DAILY, TRAIN, TITLES, trainPrice, RULES } from './data.js';
+import { DEFAULT, cleanLook, levelOf, power, PRICES } from './look.js';
 const KEY = 'kaun-td-v1', RUN = 'kaun-td-run-v1', mem = {}, N = EPISODES.length; // 이름을 바꿔도 예전 기록이 이어지게 열쇠는 그대로 둔다
 const get = k => { try { return JSON.parse(localStorage.getItem(k)) ?? mem[k] ?? null; } catch { return mem[k] || null; } }, put = (k, v) => { mem[k] = v; try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)); } catch { /* 저장이 막힌 환경 */ } };
 const num = v => (Number.isFinite(+v) && +v > 0 ? Math.floor(+v) : 0), obj = v => (v && typeof v === 'object' ? v : {});
 const zeros = () => Array(N).fill(0);
-const blank = () => ({ v: 2, earned: 0, lv: Object.fromEntries(HERO_KEYS.map(k => [k, 0])), me: { l: [...DEFAULT], on: 0 }, cum: {}, fe: {}, dc: { d: '', e: 0, m: '', n: 0, ok: 0 }, stars: { normal: zeros(), hard: zeros() }, best: 0, seen: {}, tut: 0, eq: [], day: { d: '', p: {}, got: {} }, idle: 0, opt: { s: true, m: true, dmg: true, story: true, chat: true, speed: 1 } });
+const blank = () => ({ v: 2, earned: 0, lv: Object.fromEntries(HERO_KEYS.map(k => [k, 0])), me: { l: [...DEFAULT], on: 0, own: {}, tr: TRAIN.map(() => 0), ti: 0 }, cum: {}, fe: {}, dc: { d: '', e: 0, m: '', n: 0, ok: 0 }, stars: { normal: zeros(), hard: zeros() }, best: 0, seen: {}, tut: 0, eq: [], day: { d: '', p: {}, got: {} }, idle: 0, opt: { s: true, m: true, dmg: true, story: true, chat: true, speed: 1 } });
 const OLD = [4, 9, 19, 24, 29, 39]; // 여섯 맵이던 때의 맵이 지금 몇 번째 편인지
 export function clean(d) {
   const b = blank(); if (!d || typeof d !== 'object') return b; b.earned = num(d.earned); b.best = num(d.best); b.tut = num(d.tut); b.idle = num(d.idle);
-  for (const k of HERO_KEYS) b.lv[k] = Math.min(30, num(d.lv?.[k]));
+  for (const k of HERO_KEYS) b.lv[k] = Math.min(RULES.metaMax, num(d.lv?.[k]));
   for (const m of ['normal', 'hard']) { const a = Array.isArray(d.stars?.[m]) ? d.stars[m] : []; if (d.v === 2) b.stars[m] = b.stars[m].map((_, i) => Math.min(3, num(a[i]))); else OLD.forEach((e, i) => { b.stars[m][e] = Math.min(3, num(a[i])); }); }
-  b.me = { l: cleanLook(d.me?.l), on: d.me?.on ? 1 : 0 }; for (const k in FEATS) { b.cum[k] = num(d.cum?.[k]); b.fe[k] = Math.min(4, num(d.fe?.[k])); }
+  b.me = { l: cleanLook(d.me?.l), on: d.me?.on ? 1 : 0, own: Object.fromEntries(Object.keys(obj(d.me?.own)).filter(k => PRICES[k]).map(k => [k, 1])), tr: TRAIN.map((t, i) => Math.min(t.max, num(d.me?.tr?.[i]))), ti: num(d.me?.ti) }; for (const k in FEATS) { b.cum[k] = num(d.cum?.[k]); b.fe[k] = Math.min(4, num(d.fe?.[k])); }
   const c = obj(d.dc); if (/^\d{4}-\d{2}-\d{2}$/.test(c.d) && EPISODES[c.e] && DAILY.mods.includes(c.m)) b.dc = { d: c.d, e: +c.e, m: c.m, n: num(c.n), ok: c.ok ? 1 : 0 }; else b.dc.n = num(c.n);
   for (const k of Object.keys(obj(d.seen))) if (/^[\w+]{1,20}$/.test(k)) b.seen[k] = 1;
   if (Array.isArray(d.eq)) b.eq = [...new Set(d.eq.map(Number))].filter(i => RELICS[i]).slice(0, RELIC_MAX);
@@ -19,14 +19,14 @@ export function clean(d) {
   b.opt = { s: d.opt?.s !== false, m: d.opt?.m !== false, dmg: d.opt?.dmg !== false, story: d.opt?.story !== false, chat: d.opt?.chat !== false, speed: [1, 2, 3].includes(d.opt?.speed) ? d.opt.speed : 1 }; return b;
 }
 export const data = clean(get(KEY));
-export const spent = () => HERO_KEYS.reduce((s, k) => { for (let i = 0; i < data.lv[k]; i++) s += metaCost(i); return s; }, 0);
+export const spent = () => { let s = 0; for (const k of HERO_KEYS) for (let i = 0; i < data.lv[k]; i++) s += metaCost(i); TRAIN.forEach((t, i) => { for (let l = 0; l < data.me.tr[i]; l++) s += trainPrice(i, l); }); for (const k in data.me.own) s += PRICES[k] || 0; return s; };
 export const dust = () => Math.max(0, data.earned - spent());
 // 보통에서 가장 멀리 깬 편 바로 다음까지 열린다
 export const reach = () => { for (let i = N - 1; i >= 0; i--) if (data.stars.normal[i]) return Math.min(N - 1, i + 1); return 0; };
 export const allStars = () => data.stars.normal.reduce((a, b) => a + b, 0) + data.stars.hard.reduce((a, b) => a + b, 0), STARS_MAX = N * 6;
 export const level = () => levelOf(data.earned);
 // 내 캐릭터가 판에서 쓰는 값: 공격, 특기, 레벨
-export const look = () => cleanLook(data.me.l, allStars()), meConf = () => { const l = look(); return { ab: l[10], sp: l[11], lv: level() }; };
+export const who = () => ({ star: allStars(), lv: level(), own: data.me.own }), look = () => cleanLook(data.me.l, who()), meConf = () => ({ ...power(look()), lv: level(), tr: [...data.me.tr] });
 export const chapterStars = (c, m = 'normal') => data.stars[m].slice(c * 5, c * 5 + 5).reduce((a, b) => a + b, 0);
 // 유물 단계: 두목을 이기면 1, 보통 별 15개를 다 모으면 2, 어려움까지 다 깨면 3
 export const relicLv = c => { if (!data.stars.normal[c * 5 + 4]) return 0; const full = chapterStars(c) >= 15, hard = data.stars.hard.slice(c * 5, c * 5 + 5).every(v => v > 0); return 1 + full + hard; };
@@ -43,6 +43,7 @@ export function idleDust() { const now = Date.now(); if (!data.idle || data.idle
 export function claimIdle() { const r = idleDust(); if (r < 1) return 0; data.idle = Date.now(); data.earned += r; save(); return r; }
 // ── 업적과 오늘의 도전 ──
 export const featNow = k => (k === 'star' ? allStars() : k === 'night' ? data.best : k === 'daily' ? data.dc.n : data.cum[k] || 0), featReady = k => (data.fe[k] || 0) < 4 && featNow(k) >= FEATS[k].n[data.fe[k] || 0];
+export const titleOk = i => !!TITLES[i] && (TITLES[i][1] === 'lv' ? level() : featNow(TITLES[i][1])) >= TITLES[i][2], title = () => TITLES[titleOk(data.me.ti) ? data.me.ti : 0][0];
 export function claimFeat(k) { if (!FEATS[k] || !featReady(k)) return 0; const r = FEAT_DUST[data.fe[k] || 0]; data.fe[k] = (data.fe[k] || 0) + 1; data.earned += r; save(); return r; }
 export function daily() { const d = day(); if (data.dc.d !== d) { let s = [...d].reduce((a, c) => (a * 33 + c.charCodeAt(0)) >>> 0, 11); const r = n => { s = (Math.imul(s, 1103515245) + 12345) >>> 0; return (s >>> 8) % n; }, e = r(Math.max(3, Math.min(N, reach()))), L = DAILY.mods.filter(m => m !== EPISODES[e].mod); data.dc = { ...data.dc, d, e, m: L[r(L.length)], ok: 0 }; } return data.dc; }
 export function dailyDone() { const c = daily(); if (c.ok) return 0; c.ok = 1; c.n++; return DAILY.dust; }
@@ -53,5 +54,5 @@ export function save() { put(KEY, data); if (cloud) { clearTimeout(timer); timer
 export const run = { get: () => get(RUN), set: v => put(RUN, v) };
 export async function connect(changed) { // 두 기기의 기록을 합칠 때는 늘 더 멀리 간 쪽을 남긴다
   try { const [db, user] = await Promise.all([window.claude?.use?.('db'), window.claude?.use?.('user')]); if (!db || !user) return; const id = await user.id(); if (!id) return; const doc = db.doc('data/users/' + id + '/save'); const snap = await doc.get(); if (!snap.exists && snap.metadata?.fromCache) return;
-    if (snap.exists) { const d = clean(snap.data()); data.earned = Math.max(data.earned, d.earned); data.best = Math.max(data.best, d.best); data.tut = Math.max(data.tut, d.tut); if (d.me.on && !data.me.on) data.me = d.me; for (const k in FEATS) { data.cum[k] = Math.max(data.cum[k] || 0, d.cum[k] || 0); data.fe[k] = Math.max(data.fe[k] || 0, d.fe[k] || 0); } if (d.dc.d > data.dc.d || (d.dc.d === data.dc.d && d.dc.n > data.dc.n)) data.dc = d.dc; data.idle = Math.max(data.idle, d.idle); for (const k of HERO_KEYS) data.lv[k] = Math.max(data.lv[k], d.lv[k]); for (const m of ['normal', 'hard']) data.stars[m] = data.stars[m].map((v, i) => Math.max(v, d.stars[m][i])); Object.assign(data.seen, d.seen); if (!data.eq.length) data.eq = d.eq; if (d.day.d > data.day.d) data.day = d.day; else if (d.day.d === data.day.d) { for (const k in MISSIONS) data.day.p[k] = Math.max(data.day.p[k] || 0, d.day.p[k] || 0); Object.assign(data.day.got, d.day.got); } }
+    if (snap.exists) { const d = clean(snap.data()); data.earned = Math.max(data.earned, d.earned); data.best = Math.max(data.best, d.best); data.tut = Math.max(data.tut, d.tut); { const { own, tr } = data.me; if (d.me.on && !data.me.on) data.me = { ...d.me }; data.me.own = { ...d.me.own, ...own }; data.me.tr = tr.map((v, i) => Math.max(v, d.me.tr[i])); data.me.ti = data.me.ti || d.me.ti; } for (const k in FEATS) { data.cum[k] = Math.max(data.cum[k] || 0, d.cum[k] || 0); data.fe[k] = Math.max(data.fe[k] || 0, d.fe[k] || 0); } if (d.dc.d > data.dc.d || (d.dc.d === data.dc.d && d.dc.n > data.dc.n)) data.dc = d.dc; data.idle = Math.max(data.idle, d.idle); for (const k of HERO_KEYS) data.lv[k] = Math.max(data.lv[k], d.lv[k]); for (const m of ['normal', 'hard']) data.stars[m] = data.stars[m].map((v, i) => Math.max(v, d.stars[m][i])); Object.assign(data.seen, d.seen); if (!data.eq.length) data.eq = d.eq; if (d.day.d > data.day.d) data.day = d.day; else if (d.day.d === data.day.d) { for (const k in MISSIONS) data.day.p[k] = Math.max(data.day.p[k] || 0, d.day.p[k] || 0); Object.assign(data.day.got, d.day.got); } }
     cloud = doc; synced = true; save(); changed?.(); } catch { /* 계정 저장이 안 되면 이 기기에만 둔다 */ } }

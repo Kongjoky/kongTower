@@ -3,8 +3,8 @@ import { _t } from './i18n.js';
 export { CHAPTERS, EPISODES, MODS, epLabel } from './episodes.js';
 // 장의 작은 그림. t8은 끝없는 밤이 쓴다
 export const thumb = c => `img/t${c < 8 ? c : c + 1}.webp`;
-export const COLS = 7, ROWS = 10; // 기본 맵 크기. 9장부터는 편마다 cols, rows가 따로 있다
-export const HERO_KEYS = ['kong', 'ria', 'jumi', 'kaun', 'rua'], HARD_KEYS = ['geon', 'mira'], ALL_KEYS = [...HERO_KEYS, ...HARD_KEYS]; // 건과 미라는 어려움에서만 온다
+export const COLS = 7, ROWS = 10; // 기본 맵 크기. 7장부터는 편마다 cols, rows가 따로 있다
+export const HERO_KEYS = ['kong', 'ria', 'jumi', 'kaun', 'rua'], HARD_KEYS = ['geon', 'mira', 'soon'], ALL_KEYS = [...HERO_KEYS, ...HARD_KEYS]; // 건, 미라, 순은 어려움에서만 온다
 
 export const HEROES = {
   kong: { name: _t('콩'), el: _t('숲'), role: _t('빠른 연사'), color: '#5fc13e', dark: '#2f7d2b',
@@ -49,6 +49,12 @@ export const HEROES = {
     specs: [
       { name: _t('달빛 회오리'), desc: _t('하트가 터지며 둘레의 적까지 함께 밀어내요.') },
       { name: _t('졸린 자장가'), desc: _t('맞은 적이 3초 동안 피해를 20% 더 받고 25% 느려져요.') }] },
+  soon: { name: _t('순'), el: _t('바람'), role: _t('회오리 남기기'), color: '#4fd8c4', dark: '#17786f', hard: true,
+    dmg: 8.5, rate: 0.5, range: 2.4, proj: 'whirl', speed: 7, zone: 0.72, life: 2.4,
+    desc: _t('바람개비를 돌려 길 위에 회오리를 남겨요. 지나가는 적이 계속 아파하고, 날아다니는 적은 두 배로 아파해요.'),
+    specs: [
+      { name: _t('큰 회오리'), desc: _t('회오리가 45% 커지고 1초 더 오래 남아요.') },
+      { name: _t('칼바람'), desc: _t('회오리가 두 배 빨리 때리고, 보호막을 한 번에 두 겹씩 벗겨요.') }] },
   me: { name: _t('나'), el: _t('별'), role: _t('나만의 캐릭터'), color: '#8f7bff', dark: '#4a35b8', desc: _t('내가 꾸민 캐릭터예요. 처음부터 함께 싸우고, 웨이브가 지날수록 저절로 자라요.') },
 };
 // 내 캐릭터의 공격. k는 같은 속성의 친구: 약점과 속성 연계, 특훈을 그 친구처럼 받는다
@@ -61,6 +67,10 @@ export const ABILS = [
   { k: 'geon', name: _t('쿵쿵 망치'), desc: _t('둘레의 적을 모두 때려요.'), dmg: 20, rate: 0.62, range: 1.95, proj: 'quake', stun: 0.2 },
   { k: 'mira', name: _t('달빛 하트'), desc: _t('적을 뒤로 밀어내요.'), dmg: 13, rate: 0.85, range: 2.5, proj: 'charm', speed: 7.5, push: 0.34 },
   { k: 'star', name: _t('별 떨어뜨리기'), desc: _t('맵 어디든 별을 떨어뜨려요.'), dmg: 20, rate: 0.52, range: 99, proj: 'star', stars: 1 },
+  { k: 'kong', name: _t('데굴데굴 왕콩'), desc: _t('왕콩이 길을 거슬러 굴러가며 만나는 적을 모두 때려요.'), dmg: 21, rate: 0.55, range: 2.4, proj: 'roll' },
+  { k: 'jumi', name: _t('눈보라'), desc: _t('둘레의 적을 한꺼번에 때리고 모두 느리게 해요.'), dmg: 10, rate: 0.7, range: 2.05, proj: 'nova', slow: 0.3 },
+  { k: 'kaun', name: _t('꿰뚫는 빛'), desc: _t('빛이 한 줄로 뻗어 그 줄에 선 적을 모두 맞혀요.'), dmg: 17, rate: 0.62, range: 2.7, proj: 'pierce' },
+  { k: 'soon', name: _t('회오리 심기'), desc: _t('길 위에 회오리를 남겨요. 지나가는 적이 계속 아파해요.'), dmg: 8.6, rate: 0.5, range: 2.5, proj: 'whirl', speed: 7, zone: 0.72, life: 2.4 },
 ];
 export const PERKS = [
   { name: _t('응원'), desc: _t('바로 옆 친구의 공격력이 20% 늘어요.') },
@@ -68,8 +78,33 @@ export const PERKS = [
   { name: _t('행운'), desc: _t('소환한 친구에게 12% 확률로 별이 하나 더 붙어요.') },
   { name: _t('지킴이'), desc: _t('목숨이 4 늘고, 세 웨이브마다 목숨 1을 되살려요.') },
   { name: _t('금손'), desc: _t('웨이브가 끝날 때마다 금화를 더 받아요.') },
-  { name: _t('필살기'), desc: _t('여덟 번째 공격마다 5배로 세게 때려요.') },
+  { name: _t('큰 한 방'), desc: _t('여덟 번째 공격마다 5배로 세게 때려요.') },
+  { name: _t('별사냥꾼'), desc: _t('내가 대장과 두목을 60% 더 세게 때려요.') },
+  { name: _t('빠른 손놀림'), desc: _t('내 공격이 25% 빨라져요.') },
+  { name: _t('보물 사냥꾼'), desc: _t('내가 쓰러뜨린 적은 금화를 두 배로 줘요.') },
+  { name: _t('별비 친구'), desc: _t('별비가 25% 빨리 차요.') },
+  { name: _t('꽁꽁 손'), desc: _t('내 공격에 맞은 적이 15% 확률로 잠깐 멈춰요.') },
+  { name: _t('두 번 치기'), desc: _t('22% 확률로 곧바로 한 번 더 공격해요.') },
 ];
+// 필살기: 싸우는 동안 채워지는 단추. lv는 열리는 내 캐릭터 레벨, cd는 다시 차는 초
+export const ULTS = [
+  { name: _t('별빛 폭발'), icon: 'star', lv: 1, cd: 45, desc: _t('맵에 있는 모든 적이 큰 피해를 받아요.') },
+  { name: _t('모두 멈춰!'), icon: 'snow', lv: 4, cd: 45, desc: _t('모든 적이 2.5초 동안 꼼짝 못 해요. 두목은 1초예요.') },
+  { name: _t('힘내라 노래'), icon: 'heart', lv: 8, cd: 45, desc: _t('8초 동안 모든 친구의 공격이 40% 빨라져요.') },
+  { name: _t('금화 소나기'), icon: 'coin', lv: 12, cd: 60, desc: _t('금화가 쏟아져요. 웨이브가 갈수록 많이 받아요.') },
+  { name: _t('되돌리기 바람'), icon: 'moon', lv: 16, cd: 50, desc: _t('모든 적을 왔던 길로 두 칸 밀어내요. 큰 적은 조금만 밀려요.') },
+  { name: _t('등대의 빛'), icon: 'sun', lv: 20, cd: 60, desc: _t('목숨 2를 되살리고, 5초 동안 적이 받는 피해가 20% 늘어요.') },
+];
+// 내 캐릭터 훈련: 별가루로 조금씩 오래 키운다. up은 한 단계의 힘, max는 끝 단계, c는 값 [처음, 늘어나는 만큼]
+export const TRAIN = [
+  { id: 'atk', name: _t('힘'), icon: 'sword', up: 2.5, max: 40, c: [60, 40], desc: v => _t`내 공격력 +${v}%` },
+  { id: 'spd', name: _t('빠르기'), icon: 'bolt', up: 1, max: 30, c: [60, 40], desc: v => _t`내 공격 속도 +${v}%` },
+  { id: 'rng', name: _t('눈썰미'), icon: 'eye', up: 1, max: 20, c: [60, 50], desc: v => _t`내 사거리 +${v}%` },
+  { id: 'crit', name: _t('급소 보기'), icon: 'target', up: 0.6, max: 25, c: [60, 50], desc: v => _t`${v}% 확률로 2.5배 피해` },
+  { id: 'ult', name: _t('기운'), icon: 'meteor', up: 1, max: 30, c: [60, 40], desc: v => _t`필살기가 ${v}% 빨리 차요` },
+  { id: 'gold', name: _t('주머니'), icon: 'coin', up: 4, max: 20, c: [60, 50], desc: v => _t`시작 금화 +${v}` },
+];
+export const trainPrice = (i, l) => TRAIN[i].c[0] + TRAIN[i].c[1] * l, trainVal = (i, l) => Math.round(TRAIN[i].up * l * 10) / 10;
 export const ME_GROW = [1, 4, 8, 13, 18], ME_BONUS = 1.2, ME_LV = 0.02, ME_LVMAX = 40; // 자라는 웨이브, 기본 세기, 레벨마다 늘어나는 공격력
 // 길 위의 장치
 export const TILES = {
@@ -101,6 +136,8 @@ export const DUOS = {
   'geon+ria': { name: _t('용암 망치 콤비'), a: 'geon', b: 'ria', dmg: 430, rate: 0.95, range: 2.3, proj: 'duoquake', desc: _t('땅을 내려칠 때마다 용암이 솟아 둘레를 태워요.') },
   'mira+rua': { name: _t('꿈나비 콤비'), a: 'mira', b: 'rua', dmg: 300, rate: 1.05, range: 3.0, proj: 'duodream', chain: 6, desc: _t('반짝이는 번개가 튀며 적을 모두 뒤로 밀어내요.') },
   'geon+mira': { name: _t('달돌 콤비'), a: 'geon', b: 'mira', dmg: 420, rate: 0.9, range: 99, proj: 'star', stars: 3, stun: 0.5, desc: _t('맵 어디든 달돌을 떨어뜨리고 적을 잠깐 멈춰요.') },
+  'ria+soon': { name: _t('불회오리 콤비'), a: 'ria', b: 'soon', dmg: 215, rate: 0.5, range: 3.0, proj: 'whirl', speed: 8, zone: 1.0, life: 3.2, desc: _t('불회오리가 길을 거슬러 올라가며 지나는 적을 모두 태워요.') },
+  'jumi+soon': { name: _t('눈바람 콤비'), a: 'jumi', b: 'soon', dmg: 330, rate: 0.8, range: 2.6, proj: 'nova', slow: 0.5, push: 0.3, desc: _t('찬 바람을 휘몰아쳐 둘레의 적을 얼리고 뒤로 밀어내요.') },
 };
 export const duoKey = (a, b) => [a, b].sort().join('+');
 
@@ -141,6 +178,9 @@ export const REACTS = {
   'geon+jumi': { name: _t('얼음 깨기'), color: '#bfe8ff', desc: _t('얼어붙은 적이 와장창 큰 피해를 받아요.') },
   'mira+rua': { name: _t('꿈결'), color: '#ffa8e8', desc: _t('3초 동안 받는 피해가 20% 늘어요.') },
   'kaun+mira': { name: _t('달무리'), color: '#fff0a8', desc: _t('훌쩍 뒤로 밀려나요.') },
+  'ria+soon': { name: _t('불바람'), color: '#ffa04a', desc: _t('불이 바람을 타고 둘레의 적에게 옮겨붙어요.') },
+  'jumi+soon': { name: _t('칼바람 눈'), color: '#c8fff4', desc: _t('눈송이가 휘날려 큰 피해를 받고 느려져요.') },
+  'geon+soon': { name: _t('모래바람'), color: '#e8d08a', desc: _t('3초 동안 받는 피해가 20% 늘어요.') },
 };
 // 장의 두목을 이기면 얻는 유물. 세 개까지 지닌다. v는 1, 2, 3단계 값
 export const RELICS = [
@@ -180,13 +220,13 @@ export const RULES = {
   trialCd: 50, trialHp: 13,
   skillKills: 28,
   cardWaves: [2, 5, 8, 11, 14, 17],
-  metaGain: 0.05, metaMax: 30,
+  metaGain: 0.05, metaSoft: 30, metaGain2: 0.02, metaMax: 60, // 30레벨부터는 별빛 레벨: 조금씩 오래 자란다
 };
 export const DIFFS = {
   normal: { name: _t('보통'), hp: 1, reward: 1 },
   hard: { name: _t('어려움'), hp: 1.55, reward: 1.8 },
 };
-export const metaCost = l => 40 + 25 * l;
+export const metaCost = l => 40 + 25 * l, metaUp = l => 1 + RULES.metaGain * Math.min(l, RULES.metaSoft) + RULES.metaGain2 * Math.max(0, l - RULES.metaSoft);
 
 // 웨이브 사이에 셋 중 하나를 고르는 카드
 export const CARDS = [
@@ -232,3 +272,6 @@ export const FEATS = {
   night: { name: _t('밤을 지새우다'), icon: 'meteor', unit: _t('끝없는 밤 최고 웨이브'), n: [15, 25, 35, 50] },
 };
 export const FEAT_DUST = [100, 250, 500, 1000];
+
+// 칭호: [이름, 무엇으로 여는지, 얼마나]. lv는 내 캐릭터 레벨, 나머지는 업적과 같은 셈
+export const TITLES = [[_t('새내기 지킴이'), 'lv', 1], [_t('씩씩한 지킴이'), 'lv', 5], [_t('별빛 지킴이'), 'lv', 12], [_t('등대의 영웅'), 'lv', 20], [_t('별나라 대장'), 'lv', 30], [_t('전설의 영웅'), 'lv', 45], [_t('별 줍는 아이'), 'star', 60], [_t('별 박사'), 'star', 180], [_t('은하수 주인'), 'star', 330], [_t('합치기 달인'), 'merge', 1000], [_t('단짝 부자'), 'fuse', 25], [_t('두목 잡는 콩'), 'boss', 40], [_t('등대 수호신'), 'kill', 20000], [_t('날마다 도전왕'), 'daily', 14], [_t('밤을 건너는 별'), 'night', 25], [_t('끝없는 용사'), 'night', 45]];

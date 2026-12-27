@@ -1,6 +1,6 @@
 // 게임 규칙만 들어 있는 순수 로직. 화면이 없어도 돌아가므로 자동 플레이로 난이도를 잴 수 있습니다.
 import { _t } from './i18n.js';
-import { COLS, ROWS, HERO_KEYS, HARD_KEYS, ALL_KEYS, HEROES, ABILS, ME_GROW, ME_BONUS, ME_LV, ME_LVMAX, DAILY, TIER_MULT, TIER_RANGE, MAX_TIER, DUOS, duoKey, ENEMIES, EPISODES, ENDLESS, RULES as R, DIFFS, CARDS, REACTS, RELICS, VERSUS, SENDS } from './data.js';
+import { COLS, ROWS, HERO_KEYS, HARD_KEYS, ALL_KEYS, HEROES, ABILS, ULTS, metaUp, ME_GROW, ME_BONUS, ME_LV, ME_LVMAX, DAILY, TIER_MULT, TIER_RANGE, MAX_TIER, DUOS, duoKey, ENEMIES, EPISODES, ENDLESS, RULES as R, DIFFS, CARDS, REACTS, RELICS, VERSUS, SENDS } from './data.js';
 
 export function rng(seed) { let a = seed >>> 0; const f = () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; f.state = () => a; f.set = s => { a = s | 0; }; return f; }
 
@@ -69,13 +69,13 @@ export function waveInfo(stage, w) {
 export const waveHp = (stage, w, diff = 'normal') => R.baseHp * Math.pow(stage.gr || R.growth, Math.min(w, 20) - 1) * Math.pow(1.17, Math.max(0, w - 20)) * stage.hp * DIFFS[diff].hp;
 
 // 사람마다 따로 갖는 값. 혼자 할 때는 P[0] 하나뿐이고, 늘 '지금 사람'(cur)의 값을 읽고 쓴다
-const OWN = ['gold', 'goldF', 'shards', 'train', 'cards', 'summons', 'trials', 'trialCd', 'charge', 'offer', 'offT', 'specAsk', 'cardFor', 'callNext', 'meta', 'relics', 'sends', 'sendCd', 'me'];
-// 건과 미라는 따로 키우지 않는다. 다섯 친구의 레벨 평균만큼 강하다
+const OWN = ['gold', 'goldF', 'shards', 'train', 'cards', 'summons', 'trials', 'trialCd', 'charge', 'offer', 'offT', 'specAsk', 'cardFor', 'callNext', 'meta', 'relics', 'sends', 'sendCd', 'me', 'ultCd'];
+// 건, 미라, 순은 따로 키우지 않는다. 다섯 친구의 레벨 평균만큼 강하다
 const hardMeta = m => { const v = Math.floor(HERO_KEYS.reduce((s, k) => s + (m?.[k] || 0), 0) / HERO_KEYS.length); return Object.fromEntries(HARD_KEYS.map(k => [k, v])); };
 export class Sim {
   // mode: solo(혼자), coop(둘이 한 판을 함께), vs(각자 판에서 겨루기)
   constructor({ stage = 0, endless = false, diff = 'normal', meta = {}, relics = {}, seed = 1, mode = 'solo', players, me = null, daily = null } = {}) {
-    this.mode = mode; this.live = mode !== 'solo'; this.P = (players || [{ meta, relics, me }]).map((q, i) => ({ i, me: q.me ? { ...q.me } : null, gold: 0, goldF: 0, offer: null, offT: 0, specAsk: [], callNext: false, cardFor: 0, sends: 0, sendCd: 0, meta: { ...hardMeta(q.meta), ...q.meta }, relics: { ...q.relics } })); this.cur = this.P[0];
+    this.mode = mode; this.live = mode !== 'solo'; this.P = (players || [{ meta, relics, me }]).map((q, i) => ({ i, me: q.me ? { ...q.me } : null, gold: 0, goldF: 0, offer: null, offT: 0, specAsk: [], callNext: false, cardFor: 0, sends: 0, sendCd: 0, ultCd: 15, meta: { ...hardMeta(q.meta), ...q.meta }, relics: { ...q.relics } })); this.cur = this.P[0];
     if (mode === 'vs') endless = true; this.stageIndex = stage; this.endless = endless; this.diff = diff; this.seed = seed;
     this.stage = mode === 'vs' ? { ...ENDLESS, ...VERSUS, name: _t('겨루기'), world: EPISODES[stage].world, theme: EPISODES[stage].theme, no: EPISODES[stage].no, paths: EPISODES[stage].paths, blocked: EPISODES[stage].blocked, cols: EPISODES[stage].cols, rows: EPISODES[stage].rows, tiles: EPISODES[stage].tiles, pads: EPISODES[stage].pads } : endless ? ENDLESS : daily ? { ...EPISODES[stage], mod: daily, hp: EPISODES[stage].hp * DAILY.hp } : EPISODES[stage]; this.daily = daily; const mod = this.mod = this.stage.mod; this.waves = endless ? 0 : this.stage.waves; this.waveMax = mode === 'vs' ? VERSUS.every : mod === 'rush' ? 18 : R.waveMax;
     this.r = rng(seed);
@@ -84,14 +84,18 @@ export class Sim {
     const bl = new Set(this.stage.blocked.map(b => b.join())); this.cells = []; this.cols = this.stage.cols || COLS; this.rows = this.stage.rows || ROWS; this.zones = zones(this.stage, this.paths); this.pads = Object.fromEntries((this.stage.pads || []).map(([k, x, z]) => [x + ',' + z, k]));
     for (let z = 0; z < this.rows; z++) for (let x = 0; x < this.cols; x++) if (!pc.has(x + ',' + z) && !bl.has(x + ',' + z)) this.cells.push(x + ',' + z);
     this.cellSet = new Set(this.cells);
-    this.each(() => { this.gold = (mod === 'save' ? 80 : R.startGold) + this.rel(0); this.shards = (mod === 'stars' ? 4 : 1) + this.rel(2); this.train = Object.fromEntries(ALL_KEYS.map(k => [k, 0])); this.cards = {}; this.summons = 0; this.trials = 0; this.trialCd = 0; this.charge = 0; }); this.lives = R.lives; this.maxLives = R.lives; this.wave = 0; this.time = 0;
-    this.heroes = []; this.enemies = []; this.shots = []; this.queue = []; this.events = []; this.nid = 1;
+    this.each(() => { this.gold = (mod === 'save' ? 80 : R.startGold) + this.rel(0) + 4 * this.tr(5); this.shards = (mod === 'stars' ? 4 : 1) + this.rel(2); this.train = Object.fromEntries(ALL_KEYS.map(k => [k, 0])); this.cards = {}; this.summons = 0; this.trials = 0; this.trialCd = 0; this.charge = 0; }); this.lives = R.lives; this.maxLives = R.lives; this.wave = 0; this.time = 0;
+    this.heroes = []; this.enemies = []; this.shots = []; this.fields = []; this.rolls = []; this.songT = 0; this.queue = []; this.events = []; this.nid = 1;
     this.kills = 0; this.waveT = 0; this.started = false; this.over = null; this.picks = 0;
     this.stats = { dmg: {}, merges: 0, leaks: 0, reacts: 0 };
-    this.each(() => { if (!this.me) return; if (this.me.sp === 3) { this.lives += 4; this.maxLives += 4; } this.addMe(); }); this.events = [];
+    this.each(() => { if (!this.me) return; if (this.perk(3)) { this.lives += 4; this.maxLives += 4; } this.addMe(); }); this.events = [];
   }
   // 내 캐릭터는 처음부터 길이 잘 보이는 칸에 서 있다. 합치거나 돌려보낼 수 없다
   addMe() { const L = this.freeCells(), rg = 1.9; let c = null, best = -1; for (const q of L) { const [x, z] = q.split(',').map(Number); let n = 0; for (const [i, p] of this.paths.entries()) for (let d = 0; d < p.len; d += 0.33) { if (this.zones[i].some(w => w.k === 'p' && d > w.a && d < w.to)) continue; const o = {}; p.at(d, o); if (Math.hypot(o.x - x, o.z - z) <= rg) n++; } n += { H: 1, P: 2, S: -3 }[this.pads[q]] || 0; if (n > best) { best = n; c = q; } } return this.add('me', ME_GROW.filter(w => this.wave >= w).length || 1, c, 'me'); }
+  // 내 캐릭터의 특기는 둘까지, 훈련은 여섯 가지
+  perk(i) { return !!this.me && (this.me.sp === i || this.me.sp2 === i); }
+  has(h, i) { return h.kind === 'me' && (h.sp === i || h.sp2 === i); }
+  tr(i) { return this.me?.tr?.[i] || 0; }
   get keys() { return this.diff === 'hard' && this.mode !== 'vs' ? ALL_KEYS : HERO_KEYS; }
   // 막사 자리를 차지하는 친구들. 내 캐릭터는 세지 않는다
   crew() { return this.mine().filter(h => h.kind !== 'me'); }
@@ -101,7 +105,7 @@ export class Sim {
   // 그 친구의 주인을 '지금 사람'으로 두고 일을 한다
   by(h, f) { if (this.P.length < 2) return f(); const k = this.cur; this.cur = this.P[h?.o || 0]; const v = f(); this.cur = k; return v; }
   mine() { return this.P.length < 2 ? this.heroes : this.heroes.filter(h => h.o === this.cur.i); }
-  get mapIndex() { return this.endless && this.mode !== 'vs' ? 34 : this.stageIndex; }
+  get mapIndex() { return this.endless && this.mode !== 'vs' ? 60 : this.stageIndex; }
   get big() { return this.cols > COLS; }
   // 지닌 유물의 값
   rel(i) { const l = this.relics[i]; return l ? RELICS[i].v[Math.min(3, l) - 1] : 0; }
@@ -109,7 +113,7 @@ export class Sim {
   get cap() { return (this.mode === 'coop' ? (this.mod === 'camp' ? R.coopCap - 2 : R.coopCap) * (this.alone ? 2 : 1) : this.mod === 'camp' ? R.campCap : R.cap) + R.campCard * this.n('camp') + (this.keys.length > 5 ? R.hardCap : 0); }
   get summonCost() { return Math.round((R.summonBase + R.summonStep * this.summons) * (1 - 0.15 * this.n('cheap')) * (this.mod === 'camp' ? 0.75 : 1)); }
   trainCost(k) { return R.trainBase + R.trainStep * this.train[k]; }
-  get skillNeed() { return Math.round(R.skillKills * (this.n('meteor') ? 0.7 : 1) * (this.mod === 'meteor' ? 0.5 : 1) * (1 - this.rel(1) / 100)); }
+  get skillNeed() { return Math.round(R.skillKills * (this.n('meteor') ? 0.7 : 1) * (this.mod === 'meteor' ? 0.5 : 1) * (this.perk(9) ? 0.75 : 1) * (1 - this.rel(1) / 100)); }
   heroAt(c) { return this.heroes.find(h => h.cell === c); }
   hero(id) { return this.heroes.find(h => h.id === id); }
   freeCells() { return this.cells.filter(c => !this.heroAt(c)); }
@@ -119,7 +123,7 @@ export class Sim {
       const near = f.filter(c => { const [x, z] = c.split(',').map(Number); return [[1, 0], [-1, 0], [0, 1], [0, -1]].some(d => this.pathSet.has((x + d[0]) + ',' + (z + d[1]))); });
       const from = near.length && this.r() < 0.85 ? near : f; cell = from[Math.floor(this.r() * from.length)]; }
     const [x, z] = cell.split(',').map(Number);
-    const h = { id: this.nid++, o: this.cur.i, kind, tier, cell, x, z, cd: 0.3, spec: null, shots: 0, focus: 0, focusId: 0, frozen: 0, aim: 0 }; if (kind === 'me') { h.ab = this.me.ab; h.sp = this.me.sp; h.who = this.cur.i; }
+    const h = { id: this.nid++, o: this.cur.i, kind, tier, cell, x, z, cd: 0.3, spec: null, shots: 0, focus: 0, focusId: 0, frozen: 0, aim: 0 }; if (kind === 'me') { h.ab = this.me.ab; h.sp = this.me.sp; h.sp2 = this.me.sp2 ?? null; h.who = this.cur.i; }
     this.heroes.push(h); this.ev('summon', { id: h.id, how }); if (tier >= 4 && HEROES[kind] && kind !== 'me') this.askSpec(h); this.dirty(); return h;
   }
   askSpec(h) { if (h.spec == null && !this.specAsk.includes(h.id)) this.specAsk.push(h.id); }
@@ -131,7 +135,7 @@ export class Sim {
     if (this.over || this.gold < this.summonCost) return this.fail('gold'); if (!this.canSummon()) return this.fail('cap');
     this.gold -= this.summonCost; this.summons++;
     if (!this.room()) { const L = this.crew().filter(h => h.tier === 1), b = L[Math.floor(this.r() * L.length)]; b.tier++; this.stats.merges++; b.cd = 0.25; this.ev('merge', { id: b.id, tier: b.tier, fx: b.x, fz: b.z - 0.6 }); this.dirty(); return b; }
-    const up = this.rel(10) / 100 + (this.me?.sp === 2 ? 0.12 : 0), roll = () => { const q = this.r(), k = this.pickKind(); return [k, (q < 0.02 ? 3 : q < 0.15 ? 2 : 1) + (up > 0 && this.r() < up ? 1 : 0)]; };
+    const up = this.rel(10) / 100 + (this.perk(2) ? 0.12 : 0), roll = () => { const q = this.r(), k = this.pickKind(); return [k, (q < 0.02 ? 3 : q < 0.15 ? 2 : 1) + (up > 0 && this.r() < up ? 1 : 0)]; };
     let [k, t] = roll(); if (this.summons === 2) { const f = this.crew()[0]; k = f?.kind || k; t = f?.tier || t; }  // 첫 판에 합치기를 바로 해 볼 수 있게
     const h = this.add(k, t, null, 'summon');
     if (this.n('twin') && this.r() < 0.18 && this.room()) this.add(...roll(), null, 'summon');
@@ -192,7 +196,7 @@ export class Sim {
     if (this.wave > 0) {
       this.each(() => { const sv = this.mod === 'save' ? 1 : 0, mul = 1 + this.n('bank') + sv, it = Math.min(R.interestCap + 25 * (this.n('bank') + sv), Math.floor(this.gold * R.interest * mul));
         const clear = Math.round((10 + this.wave) * (this.mod === 'rush' ? 1.8 : 1)); this.gold += it + clear; this.ev('income', { it, clear }); });
-      this.each(() => { if (this.me?.sp === 4) { const g = 8 + 2 * this.wave; this.gold += g; this.ev('perk', { g }); } if (this.me?.sp === 3 && this.wave % 3 === 0 && this.lives < this.maxLives) { this.lives++; this.ev('heal', {}); } });
+      this.each(() => { if (this.perk(4)) { const g = 8 + 2 * this.wave; this.gold += g; this.ev('perk', { g }); } if (this.perk(3) && this.wave % 3 === 0 && this.lives < this.maxLives) { this.lives++; this.ev('heal', {}); } });
       if (this.wave % 2 === 0) { const g = this.heroes.filter(h => h.kind === 'kaun' && h.spec === 0).length; if (g && this.lives < this.maxLives) { this.lives = Math.min(this.maxLives, this.lives + g); this.ev('heal', {}); } }
     }
     this.wave++; this.waveT = 0; const gr = ME_GROW.filter(w => this.wave >= w).length; for (const h of this.heroes) if (h.kind === 'me' && h.tier < gr) { h.tier = gr; this.ev('grow', { id: h.id, x: h.x, z: h.z, tier: gr }); } const w = this.info = waveInfo(this.stage, this.wave); this.idle = 0;
@@ -211,30 +215,31 @@ export class Sim {
   }
   // 그 친구의 기본 수치. 내 캐릭터는 고른 공격을 따른다
   base(h) { return h.kind === 'me' ? ABILS[h.ab] : HEROES[h.kind] || DUOS[h.kind]; }
-  range(h) { const lit = h.aura > 0 || h.kind.includes('kaun') || h.ab === 3, U = this.base(h); return (DUOS[h.kind] ? U.range : U.range + TIER_RANGE * (h.tier - 1)) * (this.pad(h) === 'H' ? 1.2 : 1) * (h.kind === 'geon' && h.spec === 0 ? 1.3 : 1) * (1 + 0.12 * this.n('range')) * (1 + this.rel(5) / 100) * (this.mod === 'fog' && !lit ? 0.88 : 1) * (h.ink > 0 && !lit ? 0.6 : 1); }
+  range(h) { const lit = h.aura > 0 || h.kind.includes('kaun') || h.ab === 3, U = this.base(h); return (DUOS[h.kind] ? U.range : U.range + TIER_RANGE * (h.tier - 1)) * (this.pad(h) === 'H' ? 1.2 : 1) * (h.kind === 'me' ? 1 + 0.01 * this.tr(2) : 1) * (h.kind === 'geon' && h.spec === 0 ? 1.3 : 1) * (1 + 0.12 * this.n('range')) * (1 + this.rel(5) / 100) * (this.mod === 'fog' && !lit ? 0.88 : 1) * (h.ink > 0 && !lit ? 0.6 : 1); }
   dirty() { this.stale = true; }
   refresh() {
     this.stale = false;
-    for (const h of this.heroes) { let sp = 0, dm = 0; for (const k of this.heroes) { if (k === h || Math.max(Math.abs(k.x - h.x), Math.abs(k.z - h.z)) > 1) continue; if (k.kind === 'kaun') { sp = Math.max(sp, HEROES.kaun.aura[k.tier - 1]); if (k.spec === 0) dm = Math.max(dm, 0.25); } else if (DUOS[k.kind]?.aura) sp = Math.max(sp, DUOS[k.kind].aura); if (k.kind === 'me' && k.sp === 0) dm = Math.max(dm, 0.2); if (k.kind === 'me' && k.sp === 1) sp = Math.max(sp, 0.2); } h.aura = sp; h.auraD = dm; }
+    for (const h of this.heroes) { let sp = 0, dm = 0; for (const k of this.heroes) { if (k === h || Math.max(Math.abs(k.x - h.x), Math.abs(k.z - h.z)) > 1) continue; if (k.kind === 'kaun') { sp = Math.max(sp, HEROES.kaun.aura[k.tier - 1]); if (k.spec === 0) dm = Math.max(dm, 0.25); } else if (DUOS[k.kind]?.aura) sp = Math.max(sp, DUOS[k.kind].aura); if (this.has(k, 0)) dm = Math.max(dm, 0.2); if (this.has(k, 1)) sp = Math.max(sp, 0.2); } h.aura = sp; h.auraD = dm; }
   }
-  mulMe(h) { const k = ABILS[h.ab].k; return (HEROES[k] ? this.mul(k) / (1 + R.metaGain * (this.meta[k] || 0)) : 1 + this.rel(7) / 100) * ME_BONUS * (1 + ME_LV * Math.min(ME_LVMAX, this.me?.lv || 0)) * (1 + 0.5 * this.n('dmg_me')) * (1 + this.rel(11) / 100); }
-  mul(kind) { const D = DUOS[kind]; if (D) return (this.mul(D.a) + this.mul(D.b)) / 2; return (this.mod === 'day_' + kind ? 1.3 : 1) * (1 + this.rel(7) / 100) * (1 + R.trainGain * this.train[kind]) * (1 + 0.35 * this.n('dmg_' + kind)) * (1 + R.metaGain * (this.meta[kind] || 0)); }
+  mulMe(h) { const k = ABILS[h.ab].k; return (HEROES[k] ? this.mul(k) / metaUp(this.meta[k] || 0) : 1 + this.rel(7) / 100) * ME_BONUS * (1 + ME_LV * Math.min(ME_LVMAX, this.me?.lv || 0)) * (1 + 0.5 * this.n('dmg_me')) * (1 + this.rel(11) / 100) * (1 + 0.025 * this.tr(0)); }
+  mul(kind) { const D = DUOS[kind]; if (D) return (this.mul(D.a) + this.mul(D.b)) / 2; return (this.mod === 'day_' + kind ? 1.3 : 1) * (1 + this.rel(7) / 100) * (1 + R.trainGain * this.train[kind]) * (1 + 0.35 * this.n('dmg_' + kind)) * metaUp(this.meta[kind] || 0); }
   dmgOf(h) { const U = this.base(h); let d = U.dmg * (DUOS[h.kind] ? 1 : TIER_MULT[h.tier - 1]) * (h.kind === 'me' ? this.mulMe(h) : this.mul(h.kind)) * (1 + (h.auraD || 0)) * (this.pad(h) === 'P' ? 1.3 : 1); if (h.kind === 'ria' && h.spec === 0) d *= 1.2; return d; }
-  rateOf(h) { return this.base(h).rate * (1 + this.rel(9) / 100) * (this.pad(h) === 'S' ? 0.75 : 1) * (h.mud > 0 ? 0.5 : 1) * (1 + 0.12 * this.n('haste')) * (1 + (h.aura || 0)) * (h.kind === 'kong' && h.spec === 0 ? 1.7 : 1); }
+  rateOf(h) { return this.base(h).rate * (1 + this.rel(9) / 100) * (this.pad(h) === 'S' ? 0.75 : 1) * (h.mud > 0 ? 0.5 : 1) * (1 + 0.12 * this.n('haste')) * (1 + (h.aura || 0)) * (h.kind === 'kong' && h.spec === 0 ? 1.7 : 1) * (this.songT > 0 ? 1.4 : 1) * (h.kind === 'me' ? (1 + 0.01 * this.tr(1)) * (this.has(h, 7) ? 1.25 : 1) : 1); }
   els(h) { const D = DUOS[h.kind]; return D ? [D.a, D.b] : [this.el(h)]; }
   el(h) { return h.kind === 'me' ? ABILS[h.ab].k : h.kind; }
   hit(e, dmg, src, o) { return this.by(src, () => this.hit_(e, dmg, src, o)); }
   hit_(e, dmg, src, o = {}) {
     if (e.hp <= 0) return 0;
     if (e.under && !o.dot) return 0;
-    if (e.shield > 0 && !o.dot) { e.shield--; this.ev('block', { x: e.x, z: e.z }); return 0; }
+    if (e.shield > 0 && !o.dot) { e.shield = Math.max(0, e.shield - (o.strip || 1)); this.ev('block', { x: e.x, z: e.z }); return 0; }
     const els = this.els(src); let m = 1, wk = false; if (e.vuln > 0) m = 1.2;
     if (els.includes(e.weak)) { m *= R.weak + 0.3 * this.n('study'); wk = true; } else if (els.includes(e.resist) && els.length === 1) m *= R.resist;
     if (e.big && this.n('hunter')) m *= 1 + 0.4 * this.n('hunter'); if (e.big && this.rel(4) && e.type !== 'spirit') m *= 1 + this.rel(4) / 100; if (e.slowT > 0) m *= (1 + 0.2 * this.n('cold')) * (1 + this.rel(3) / 100);
-    let crit = false; const cr = 0.12 * this.n('crit') + this.rel(6) / 100; if (!o.dot && cr > 0 && this.r() < cr) { m *= 2.5; crit = true; }
+    if (e.big && this.has(src, 6)) m *= 1.6; let crit = false; const cr = 0.12 * this.n('crit') + this.rel(6) / 100 + (src.kind === 'me' ? 0.006 * this.tr(3) : 0); if (!o.dot && cr > 0 && this.r() < cr) { m *= 2.5; crit = true; }
     let d = dmg * m; if (e.armor && !o.dot && !o.pierce) d = Math.max(d * 0.35, d - e.armor); if (e.guard > 0 && !o.pierce) d *= 0.2;
     e.hp -= d; this.stats.dmg[src.kind] = (this.stats.dmg[src.kind] || 0) + d; if (this.P.length > 1) { const w = this.stats.own || (this.stats.own = {}); w[this.cur.i] = (w[this.cur.i] || 0) + d; }
     if (!o.dot) this.ev('hit', { id: e.id, x: e.x, z: e.z, d, crit, wk, k: DUOS[src.kind] ? src.kind : this.el(src) });
+    if (e.hp > 0 && !o.dot && !e.big && this.has(src, 10) && this.r() < 0.15) e.stun = Math.max(e.stun, 0.6);
     if (e.hp <= 0) this.kill(e, src); else if (!o.dot && !o.react && HEROES[src.kind]) this.react(e, src, dmg);
     return d;
   }
@@ -246,7 +251,9 @@ export class Sim {
     if (key === 'kong+ria') { e.burn = Math.max(e.burn, dmg * 0.6); e.burnT = Math.max(e.burnT, 3); e.burnSrc = src; }
     else if (key === 'ria+rua') { for (const q of this.enemies) if (q.hp > 0 && Math.hypot(q.x - e.x, q.z - e.z) < 0.95) this.hit(q, dmg * 0.7, src, { react: true }); }
     else if (key === 'kaun+rua') this.hit(e, dmg * 1.4, src, { react: true });
-    else if (key === 'jumi+kaun' || key === 'mira+rua') e.vuln = Math.max(e.vuln, 3);
+    else if (key === 'ria+soon') { for (const q of this.enemies) if (q.hp > 0 && Math.hypot(q.x - e.x, q.z - e.z) < 0.95) { q.burn = Math.max(q.burn, dmg * 0.8); q.burnT = Math.max(q.burnT, 3); q.burnSrc = src; } }
+    else if (key === 'jumi+soon') { this.hit(e, dmg * 1.5, src, { react: true }); this.slow(e, 0.45, 2); }
+    else if (key === 'jumi+kaun' || key === 'mira+rua' || key === 'geon+soon') e.vuln = Math.max(e.vuln, 3);
     else if (key === 'geon+ria') { for (const q of this.enemies) if (q.hp > 0 && Math.hypot(q.x - e.x, q.z - e.z) < 0.9) this.hit(q, dmg * 0.8, src, { react: true }); }
     else if (key === 'geon+jumi') this.hit(e, dmg * 1.6, src, { react: true });
     else if (key === 'kaun+mira') this.push(e, 0.8, true);
@@ -254,7 +261,7 @@ export class Sim {
   }
   kill(e, src) {
     const E = ENEMIES[e.type]; e.dead = true; this.kills++; this.each(() => { if (this.charge < this.skillNeed) this.charge++; });
-    let g = (E.gold || 0) * this.goldEach * (e.elite ? 6 : 1); if (e.child) g = 0.3 * this.goldEach; if (e.sent) g = 0; let w = 0; this.each(() => { this.goldF = (this.goldF || 0) + g; w = Math.floor(this.goldF); this.goldF -= w; this.gold += w; });
+    let g = (E.gold || 0) * this.goldEach * (e.elite ? 6 : 1); if (e.child) g = 0.3 * this.goldEach; if (e.sent) g = 0; let w = 0; this.each(() => { this.goldF = (this.goldF || 0) + g; w = Math.floor(this.goldF); this.goldF -= w; this.gold += w; }); if (g > 0 && src && this.has(src, 8)) this.by(src, () => { this.goldF = (this.goldF || 0) + g; const x = Math.floor(this.goldF); this.goldF -= x; this.gold += x; });
     if (e.type === 'spirit') { this.each(() => { this.shards += 2; }); this.ev('shard', { n: 2, x: e.x, z: e.z }); } else if (E.boss) { this.each(() => { this.shards += 2; }); this.ev('shard', { n: 2, x: e.x, z: e.z }); } else if (e.elite && !e.sent) { this.each(() => { this.shards += 1; }); this.ev('shard', { n: 1, x: e.x, z: e.z }); }
     this.ev('die', { id: e.id, x: e.x, z: e.z, g: w, big: e.big, type: e.type });
     if (E.split && !e.child) for (let i = 0; i < E.split; i++) this.spawn('splitter', { child: true, d: Math.max(0, e.d - 0.25 * i), path: e.pi });
@@ -274,7 +281,10 @@ export class Sim {
     const shot = o => this.shots.push({ id: this.nid++, x: h.x, z: h.z, tx: t.x, tz: t.z, e: t, h, dmg, v: U.speed, kind: U.proj, ...o });
     switch (U.proj) {
       case 'bean': if (h.spec === 1 && h.shots % 4 === 0) shot({ dmg: dmg * 5, big: true, stun: 0.5 }); else shot(); break;
-      case 'fire': case 'duofire': case 'frost': case 'charm': shot(); break;
+      case 'fire': case 'duofire': case 'frost': case 'charm': case 'whirl': shot(); break;
+      case 'roll': if (t.fly) { this.ev('roll', { x: h.x, z: h.z }); this.splash(t.x, t.z, 0.4, dmg, h); } else { this.rolls.push({ id: this.nid++, pi: t.pi, d: t.d + 0.5, left: 3.4, dmg, h, x: t.x, z: t.z, seg: 1, hit: [] }); this.ev('roll', { x: h.x, z: h.z }); } break;
+      case 'nova': { this.ev('nova', { x: h.x, z: h.z, r: rg }); for (const e of this.near(h, rg)) { this.hit(e, dmg, h); this.slow(e, U.slow + 0.03 * Math.min(5, h.tier), 1.6); if (U.push) this.push(e, U.push); } break; }
+      case 'pierce': { const a = Math.atan2(t.z - h.z, t.x - h.x), c = Math.cos(a), q = Math.sin(a), L = rg + 0.8; this.ev('line', { x: h.x, z: h.z, X: h.x + c * L, Z: h.z + q * L, thin: 1 }); for (const e of this.enemies) { if (e.hp <= 0 || e.under) continue; const px = e.x - h.x, pz = e.z - h.z, al = px * c + pz * q; if (al > -0.2 && al < L && Math.abs(-px * q + pz * c) < 0.3 + e.size * 0.3) this.hit(e, dmg, h); } break; }
       case 'quake': case 'duoquake': { const w = rg * 0.92, big = h.kind === 'geon' && h.spec === 1; this.ev('quake', { x: h.x, z: h.z, r: w, k: D ? h.kind : 'geon', o: h.o }); for (const e of this.near(h, w + 0.2)) { this.hit(e, dmg * (big && e === t ? 3 : 1), h, { pierce: big && e === t }); if (D) { e.burn = Math.max(e.burn, dmg * 0.1); e.burnT = 3; e.burnSrc = h; } if (!e.big && this.r() < (D ? 0.25 : U.stun * (h.spec === 0 ? 2 : 1))) e.stun = Math.max(e.stun, 0.55); } break; }
       case 'ice': if (h.spec === 0) { this.ev('nova', { x: h.x, z: h.z, r: rg }); for (const e of this.near(h, rg)) { this.hit(e, dmg * 0.75, h); this.slow(e, 0.42 + 0.03 * h.tier, 1.6); } } else shot(); break;
       case 'beam': { if (h.focusId === t.id) h.focus = Math.min(2.4, h.focus + 0.2); else { h.focus = 0; h.focusId = t.id; } const m = h.spec === 1 ? (1 + h.focus) * (t.big ? 1.5 : 1) : 1; this.ev('beam', { x: h.x, z: h.z, X: t.x, Z: t.z, k: h.kind, p: h.focus }); this.hit(t, dmg * m, h); break; }
@@ -292,6 +302,7 @@ export class Sim {
   land(s) {
     const e = s.e, h = s.h, x = s.tx, z = s.tz;
     if (s.kind === 'fire') this.splash(x, z, HEROES.ria.splash * (1 + 0.05 * (h.tier - 1)) * (h.spec === 0 ? 1.6 : 1), s.dmg, h, { burn: h.spec === 1 ? 0.22 : 0 });
+    else if (s.kind === 'whirl') { const U = this.base(h), D = DUOS[h.kind]; this.fields.push({ id: this.nid++, x, z, r: U.zone * (h.spec === 0 && !D ? 1.45 : 1) * (1 + 0.03 * Math.min(5, h.tier)), t: U.life + (h.spec === 0 && !D ? 1 : 0), n: 0, c: 0, ev: h.spec === 1 && !D ? 0.2 : 0.4, dmg: s.dmg, h, hot: D ? 1 : 0, pi: D && !e.fly ? e.pi : null, d: e.d, seg: 1 }); }
     else if (s.kind === 'duofire') this.splash(x, z, DUOS['kong+ria'].splash, s.dmg, h, { burn: 0.08 });
     else if (s.kind === 'star') { this.splash(x, z, 0.7, s.dmg, h); if (h.kind === 'geon+mira') for (const q of this.enemies) if (q.hp > 0 && !q.big && Math.hypot(q.x - x, q.z - z) < 0.8) q.stun = Math.max(q.stun, 0.5); }
     else if (s.kind === 'charm') { const p = (h.kind === 'me' ? ABILS[h.ab].push : HEROES.mira.push) + 0.04 * (h.tier - 1); for (const q of h.spec === 0 ? this.enemies.filter(q => q.hp > 0 && Math.hypot(q.x - x, q.z - z) < 0.85) : [e]) if (q.hp > 0) { this.hit(q, s.dmg * (q === e ? 1 : 0.6), h); this.push(q, p); if (h.spec === 1) { q.vuln = Math.max(q.vuln, 3); this.slow(q, 0.25, 3); } } }
@@ -304,6 +315,25 @@ export class Sim {
   skill(x, z) {
     if (this.over || this.charge < this.skillNeed) return this.fail('skill'); this.charge = 0;
     const d = waveHp(this.stage, Math.max(1, this.wave), this.diff) * 2.6 * (this.n('meteor') ? 2 : 1); this.ev('meteor', { x, z }); this.meteors = [...(this.meteors || []), { t: 0.55, x, z, d, o: this.cur.i }]; return true;
+  }
+  // 내 캐릭터의 필살기. 무엇인지는 미리 골라 둔다
+  get ultNeed() { return this.me ? ULTS[this.me.ul || 0].cd * (1 - 0.01 * this.tr(4)) : 0; }
+  special() {
+    if (this.over || !this.me || !this.started || this.ultCd > 0) return this.fail('ult'); this.ultCd = this.ultNeed; const i = this.me.ul || 0, me = this.mine().find(h => h.kind === 'me') || { kind: 'star', o: this.cur.i }, L = this.enemies.filter(e => e.hp > 0); this.ev('special', { i, x: me.x ?? 3, z: me.z ?? 4 });
+    if (i === 0) { const d = waveHp(this.stage, Math.max(1, this.wave), this.diff) * 0.85; for (const e of L) { e.under = false; this.hit(e, d * (e.big ? 2 : 1), { kind: 'star', o: this.cur.i }, { pierce: true }); } }
+    else if (i === 1) for (const e of L) e.stun = Math.max(e.stun, e.big ? 1 : 2.5);
+    else if (i === 2) this.songT = 8;
+    else if (i === 3) { const g = 30 + 6 * Math.min(40, this.wave); this.gold += g; this.ev('perk', { g }); }
+    else if (i === 4) for (const e of L) if (!e.under) { e.d = Math.max(0, e.d - (e.big ? 0.6 : 2)); (e.fly ? this.air : this.paths)[e.pi].at(e.d, e); this.ev('push', { x: e.x, z: e.z }); }
+    else if (i === 5) { this.lives = Math.min(this.maxLives, this.lives + 2); this.ev('heal', {}); for (const e of L) e.vuln = Math.max(e.vuln, 5); }
+    this.enemies = this.enemies.filter(e => !e.dead); return true;
+  }
+  // 길 위에 남은 회오리와 굴러가는 왕콩
+  roam(dt) {
+    for (const f of this.fields) { f.t -= dt; f.n -= dt; if (f.pi != null) { f.d = Math.max(0, f.d - 0.7 * dt); const o = { seg: f.seg }; this.paths[f.pi].at(f.d, o); f.seg = o.seg; f.x = o.x; f.z = o.z; }
+      if (f.n <= 0) { f.n += f.ev; const c = f.c++; this.by(f.h, () => { for (const e of this.enemies) if (e.hp > 0 && !e.under && Math.hypot(e.x - f.x, e.z - f.z) <= f.r + e.size * 0.25) { this.hit(e, f.dmg * (e.fly ? 2 : 1), f.h, { react: c % 3 > 0, strip: f.h.spec === 1 ? 2 : 1 }); this.slow(e, 0.12, 0.6); if (f.hot && e.hp > 0) { e.burn = Math.max(e.burn, f.dmg * 0.2); e.burnT = 2; e.burnSrc = f.h; } } }); } }
+    for (const q of this.rolls) { const m = 5.5 * dt; q.d -= m; q.left -= m; if (q.d < 0 || q.left <= 0) { q.left = 0; continue; } const o = { seg: q.seg }; this.paths[q.pi].at(q.d, o); q.seg = o.seg; q.x = o.x; q.z = o.z; this.by(q.h, () => { for (const e of this.enemies) if (e.hp > 0 && !e.under && !q.hit.includes(e.id) && Math.hypot(e.x - q.x, e.z - q.z) < 0.42 + e.size * 0.3) { q.hit.push(e.id); this.hit(e, q.dmg, q.h); } }); }
+    this.fields = this.fields.filter(f => f.t > 0); this.rolls = this.rolls.filter(q => q.left > 0);
   }
   boss(e, dt) {
     const p = ENEMIES[e.type].power; if (!p) return; e.power -= dt; if (e.power > 0) return; e.power = 6.5;
@@ -323,7 +353,7 @@ export class Sim {
   step(dt) {
     if (this.over) return; this.cur = this.P[0]; if (!this.live && (this.offer || this.specAsk.length)) return;
     this.time += dt; if (this.stale) this.refresh();
-    for (const p of this.P) { if (p.trialCd > 0 && this.started) p.trialCd -= dt; if (p.sendCd > 0) p.sendCd -= dt; }
+    for (const p of this.P) { if (p.trialCd > 0 && this.started) p.trialCd -= dt; if (p.sendCd > 0) p.sendCd -= dt; if (p.ultCd > 0 && this.started) p.ultCd -= dt; } if (this.songT > 0) this.songT -= dt;
     // 둘이 할 때는 카드를 고르는 동안에도 판이 멈추지 않는다. 오래 비우면 첫 장을 대신 고른다
     if (this.live) { this.each(p => { if (p.offer) { p.offT += dt; if (p.offT > R.offerMax) { this.chooseCard(p.offer[0]); this.ev('autocard', {}); } } }); if (this.mode === 'vs' && !this.started && this.time >= VERSUS.ready) { this.started = true; this.nextWave(); } }
     if (this.started) {
@@ -351,8 +381,9 @@ export class Sim {
       e.v = v; e.d += v * dt; const P = (e.fly ? this.air : this.paths)[e.pi]; P.at(e.d, e); const l = Math.hypot(e.dx, e.dz) || 1; e.x += -e.dz / l * e.off; e.z += e.dx / l * e.off;
       if (e.d >= P.len) { e.hp = 0; e.dead = true; const c = E.boss ? (e.mini ? 7 : 10) : e.type === 'spirit' ? 3 : e.elite ? 4 : 1; this.lives = Math.max(0, this.lives - c); this.stats.leaks += c; this.ev('leak', { id: e.id, n: c, x: e.x, z: e.z }); if (this.lives <= 0) { this.finish(false); break; } }
     }
-    for (const h of this.heroes) { if (h.ink > 0) h.ink -= dt; if (h.mud > 0) h.mud -= dt; if (h.frozen > 0) { h.frozen -= dt; continue; } h.cd -= dt; if (h.cd <= 0) this.by(h, () => { h.cd = this.attack(h) ? 1 / this.rateOf(h) : 0.08; }); }
+    for (const h of this.heroes) { if (h.ink > 0) h.ink -= dt; if (h.mud > 0) h.mud -= dt; if (h.frozen > 0) { h.frozen -= dt; continue; } h.cd -= dt; if (h.cd <= 0) this.by(h, () => { h.cd = this.attack(h) ? (this.has(h, 11) && this.r() < 0.22 ? 0.12 : 1 / this.rateOf(h)) : 0.08; }); }
     for (const s of this.shots) { if (s.kind === 'star') { s.fall -= dt; if (s.fall <= 0) { s.done = true; this.by(s.h, () => this.land(s)); } continue; } if (s.e.hp > 0) { s.tx = s.e.x; s.tz = s.e.z; } const dx = s.tx - s.x, dz = s.tz - s.z, l = Math.hypot(dx, dz), m = s.v * dt; if (l <= m) { s.done = true; s.x = s.tx; s.z = s.tz; this.by(s.h, () => this.land(s)); } else { s.x += dx / l * m; s.z += dz / l * m; } }
+    if (this.fields.length || this.rolls.length) this.roam(dt);
     if (this.meteors?.length) { for (const m of this.meteors) { m.t -= dt; if (m.t <= 0) { this.ev('impact', { x: m.x, z: m.z }); for (const e of this.enemies) if (e.hp > 0 && Math.hypot(e.x - m.x, e.z - m.z) < 1.35) { e.under = false; this.hit(e, m.d, { kind: 'star', o: m.o }, {}); if (!e.big) e.stun = 1; } } } this.meteors = this.meteors.filter(m => m.t > 0); }
     this.enemies = this.enemies.filter(e => !e.dead); this.shots = this.shots.filter(s => !s.done);
   }
@@ -366,12 +397,12 @@ export class Sim {
   finish(win) { this.over = { win, stars: win ? (this.lives >= this.maxLives * 0.85 ? 3 : this.lives >= this.maxLives * 0.45 ? 2 : 1) : 0, wave: this.wave }; this.ev(win ? 'win' : 'lose', {}); }
   reward() { if (!this.over) return 0; const full = 120 + 22 * this.stageIndex, b = this.endless ? this.wave * 22 : this.over.win ? full * (0.7 + 0.1 * this.over.stars) : full * 0.45 * Math.max(0, this.wave - 1) / this.waves; return Math.round(b * DIFFS[this.diff].reward); }
   // 웨이브가 시작될 때 이어하기용으로 저장
-  snapshot() { this.saved = { v: 2, stage: this.stageIndex, endless: this.endless, daily: this.daily, me: this.me, diff: this.diff, seed: this.seed, rs: this.r.state(), wave: this.wave, gold: this.gold, shards: this.shards, lives: this.lives, maxLives: this.maxLives, train: { ...this.train }, cards: { ...this.cards }, summons: this.summons, trials: this.trials, kills: this.kills, charge: this.charge, cardFor: this.cardFor || 0, trialCd: this.trialCd, relics: { ...this.relics }, heroes: this.heroes.map(h => [h.kind, h.tier, h.cell, h.spec, h.aim]) }; this.ev('snap', {}); }
+  snapshot() { this.saved = { v: 2, stage: this.stageIndex, endless: this.endless, daily: this.daily, me: this.me, diff: this.diff, seed: this.seed, rs: this.r.state(), wave: this.wave, gold: this.gold, shards: this.shards, lives: this.lives, maxLives: this.maxLives, train: { ...this.train }, cards: { ...this.cards }, summons: this.summons, trials: this.trials, kills: this.kills, charge: this.charge, cardFor: this.cardFor || 0, trialCd: this.trialCd, ultCd: this.ultCd, relics: { ...this.relics }, heroes: this.heroes.map(h => [h.kind, h.tier, h.cell, h.spec, h.aim]) }; this.ev('snap', {}); }
   static load(s, meta, me) {
     if (s.v !== 2) s = { ...s, stage: [4, 9, 19, 24, 29, 39][s.stage] ?? 0 }; // 여섯 맵이던 때의 저장
     const g = new Sim({ stage: s.stage, endless: s.endless, diff: s.diff, meta, relics: s.relics, seed: s.seed, me: s.me || me, daily: s.daily }); g.heroes = []; g.nid = 1; g.r.set(s.rs);
-    for (const k of ['shards', 'lives', 'maxLives', 'summons', 'trials', 'kills', 'charge', 'cardFor', 'trialCd']) g[k] = +s[k] || 0; g.train = { ...g.train, ...s.train }; g.cards = { ...s.cards };
-    for (const [k, t, c, sp, aim] of s.heroes) if ((k !== 'me' && HEROES[k]) || DUOS[k] || (k === 'me' && g.me)) { const h = g.add(k, t, c, 'load'); h.spec = sp; h.aim = aim || 0; } if (g.me && !g.heroes.some(h => h.kind === 'me')) { g.wave = s.wave; g.addMe(); } g.specAsk = g.heroes.filter(h => HEROES[h.kind] && h.kind !== 'me' && h.tier >= 4 && h.spec == null).map(h => h.id);
+    for (const k of ['shards', 'lives', 'maxLives', 'summons', 'trials', 'kills', 'charge', 'cardFor', 'trialCd']) g[k] = +s[k] || 0; g.ultCd = s.ultCd ?? 15; g.train = { ...g.train, ...s.train }; g.cards = { ...s.cards };
+    for (const [k, t, c, sp, aim] of s.heroes) if ((k !== 'me' && HEROES[k]) || DUOS[k] || (k === 'me' && g.me)) { const h = g.add(k, t, g.cellSet.has(c) && !g.heroAt(c) ? c : null, 'load'); if (!h) continue; h.spec = sp; h.aim = aim || 0; } g.r.set(s.rs); if (g.me && !g.heroes.some(h => h.kind === 'me')) { g.wave = s.wave; g.addMe(); } g.specAsk = g.heroes.filter(h => HEROES[h.kind] && h.kind !== 'me' && h.tier >= 4 && h.spec == null).map(h => h.id);
     g.wave = s.wave - 1; g.started = true; g.events = []; const w = g.wave; g.wave = 0; const gold = s.gold; g.gold = gold; g.wave = 0; g.resume(w, gold); return g;
   }
   resume(w, gold) { this.wave = 0; const ev = this.events; this.wave = w; const save = this.nextWave; this.gold = 0; this.lives = this.lives; const l = this.lives; this.nextWave(); this.gold = gold; this.lives = l; this.events = []; this.saved.gold = gold; this.saved.lives = l; }
@@ -388,12 +419,12 @@ export class Sim {
   sign() { let h = 0; for (const e of this.enemies) h = (h + Math.round(e.hp * 16) + Math.round(e.d * 4096)) | 0; return [this.r.state(), this.nid, this.kills, this.lives, this.wave, h, ...this.P.map(p => p.gold)].join(); }
   // 판 전체를 글로 옮기고 되살린다. 서로 가리키는 것은 번호로 적는다
   dump() {
-    const ref = (o, L) => (o == null ? null : L.includes(o) ? o.id : { ...o, burnSrc: undefined, poisonSrc: undefined }), base = { ...this }; for (const k of ['stage', 'paths', 'air', 'pathSet', 'cells', 'cellSet', 'zones', 'pads', 'cols', 'rows', 'r', 'cur', 'P', 'events', 'heroes', 'enemies', 'shots', 'info', 'saved', 'stale']) delete base[k];
-    return JSON.stringify({ base, rs: this.r.state(), P: this.P, heroes: this.heroes, enemies: this.enemies.map(e => ({ ...e, burnSrc: ref(e.burnSrc, this.heroes), poisonSrc: ref(e.poisonSrc, this.heroes) })), shots: this.shots.map(q => ({ ...q, e: ref(q.e, this.enemies), h: ref(q.h, this.heroes) })), hasInfo: !!this.info });
+    const ref = (o, L) => (o == null ? null : L.includes(o) ? o.id : { ...o, burnSrc: undefined, poisonSrc: undefined }), base = { ...this }; for (const k of ['stage', 'paths', 'air', 'pathSet', 'cells', 'cellSet', 'zones', 'pads', 'cols', 'rows', 'r', 'cur', 'P', 'events', 'heroes', 'enemies', 'shots', 'fields', 'rolls', 'info', 'saved', 'stale']) delete base[k];
+    return JSON.stringify({ base, rs: this.r.state(), P: this.P, heroes: this.heroes, enemies: this.enemies.map(e => ({ ...e, burnSrc: ref(e.burnSrc, this.heroes), poisonSrc: ref(e.poisonSrc, this.heroes) })), shots: this.shots.map(q => ({ ...q, e: ref(q.e, this.enemies), h: ref(q.h, this.heroes) })), fields: this.fields.map(q => ({ ...q, h: ref(q.h, this.heroes) })), rolls: this.rolls.map(q => ({ ...q, h: ref(q.h, this.heroes) })), hasInfo: !!this.info });
   }
   static restore(t) {
     const j = JSON.parse(t), b = j.base, g = new Sim({ stage: b.stageIndex, endless: b.endless, diff: b.diff, seed: b.seed, mode: b.mode, daily: b.daily, players: j.P }); Object.assign(g, b); g.r.set(j.rs); g.P = j.P; g.cur = g.P[0]; g.heroes = j.heroes; const un = (o, L) => (o == null ? undefined : typeof o === 'number' ? L.find(q => q.id === o) : o);
-    g.enemies = j.enemies; for (const e of g.enemies) { e.burnSrc = un(e.burnSrc, g.heroes); e.poisonSrc = un(e.poisonSrc, g.heroes); } g.shots = j.shots; for (const q of g.shots) { q.e = un(q.e, g.enemies); q.h = un(q.h, g.heroes); } if (j.hasInfo) g.info = waveInfo(g.stage, g.wave); g.events = []; g.stale = true; return g;
+    g.enemies = j.enemies; for (const e of g.enemies) { e.burnSrc = un(e.burnSrc, g.heroes); e.poisonSrc = un(e.poisonSrc, g.heroes); } g.fields = j.fields || []; g.rolls = j.rolls || []; for (const q of [...g.fields, ...g.rolls]) q.h = un(q.h, g.heroes); g.shots = j.shots; for (const q of g.shots) { q.e = un(q.e, g.enemies); q.h = un(q.h, g.heroes); } if (j.hasInfo) g.info = waveInfo(g.stage, g.wave); g.events = []; g.stale = true; return g;
   }
 }
 for (const k of OWN) Object.defineProperty(Sim.prototype, k, { get() { return this.cur[k]; }, set(v) { this.cur[k] = v; } });
