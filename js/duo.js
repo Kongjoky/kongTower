@@ -1,11 +1,11 @@
 // 둘이 한 판을 하는 방법. 연결은 net.js, 규칙은 sim.js가 맡고 여기서는 두 폰의 시간을 맞춥니다.
-import { Sim } from './sim.js'; import { HERO_KEYS, ALL_KEYS, RELICS, EPISODES, SENDS, EMOTES, RULES, TRAIN } from './data.js'; import { cleanLook, power } from './look.js';
+import { Sim } from './sim.js'; import { HERO_KEYS, ALL_KEYS, RELICS, EPISODES, SENDS, EMOTES, RULES, TRAIN, HARD_KEYS } from './data.js'; import { cleanLook, power } from './look.js';
 export const STEP = 1 / 60; const TURN = 0.2, RING = 64, AHEAD = 15, SIGN = 25;
 const val = o => Object.values(o || {}).filter(Boolean), int = (v, a, b) => { v = Math.floor(+v); return v >= a && v <= b ? v : null; };
 // 친구가 보낸 캐릭터. 모르는 값이면 기본 모습으로
 export const lookOf = m => cleanLook(m?.me?.l);
 const meOf = (m, lv) => { return { ...power(lookOf(m)), ...(lv === 0 ? { sp2: null, ul: 0 } : {}), lv: lv ?? (int(m?.me?.v, 1, 999) || 1), tr: TRAIN.map((t, i) => (lv === 0 ? 0 : int(m?.me?.tr?.[i], 0, t.max) || 0)) }; }; // 겨루기(lv 0)에서는 훈련, 레벨, 두 번째 특기를 빼고 필살기도 같게 한다
-const wrap = m => ({ me: meOf(m), meta: Object.fromEntries(HERO_KEYS.map(k => [k, int(m?.lv?.[k], 0, RULES.metaMax) || 0])), relics: Object.fromEntries(Object.entries(m?.rl || {}).filter(([k, v]) => int(k, 0, RELICS.length - 1) != null && int(v, 1, 3)).slice(0, 3)) });
+const wrap = m => ({ me: meOf(m), meta: Object.fromEntries([...HERO_KEYS, ...HARD_KEYS.filter(k => m?.lv?.[k] != null)].map(k => [k, int(m?.lv?.[k], 0, RULES.metaMax) || 0])), relics: Object.fromEntries(Object.entries(m?.rl || {}).filter(([k, v]) => int(k, 0, RELICS.length - 1) != null && int(v, 1, 3)).slice(0, 3)) });
 export const makeSim = (r, me = 0) => new Sim({ stage: int(r.e, 0, EPISODES.length - 1) || 0, diff: r.d === 'hard' ? 'hard' : 'normal', seed: int(r.seed, 1, 2e9) || 1, mode: r.m === 'vs' ? 'vs' : 'coop', players: r.m === 'vs' ? [{ me: meOf(me ? r.gm : r.hm, 0) }] : [wrap(r.hm), wrap(r.gm)] });
 
 // 협동: 방장이 0.2초마다 '이번 차례에 할 일'을 정해 보내고, 두 폰이 똑같은 차례를 똑같이 돌린다

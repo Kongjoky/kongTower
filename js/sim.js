@@ -70,7 +70,7 @@ export const waveHp = (stage, w, diff = 'normal') => R.baseHp * Math.pow(stage.g
 
 // 사람마다 따로 갖는 값. 혼자 할 때는 P[0] 하나뿐이고, 늘 '지금 사람'(cur)의 값을 읽고 쓴다
 const OWN = ['gold', 'goldF', 'shards', 'train', 'cards', 'summons', 'trials', 'trialCd', 'charge', 'offer', 'offT', 'specAsk', 'cardFor', 'callNext', 'meta', 'relics', 'sends', 'sendCd', 'me', 'ultCd'];
-// 건, 미라, 순은 따로 키우지 않는다. 다섯 친구의 레벨 평균만큼 강하다
+// 건, 미라, 순의 레벨이 오지 않으면 다섯 친구의 레벨 평균으로 본다. 따로 키운 레벨은 save.js의 allLv가 넘긴다
 const hardMeta = m => { const v = Math.floor(HERO_KEYS.reduce((s, k) => s + (m?.[k] || 0), 0) / HERO_KEYS.length); return Object.fromEntries(HARD_KEYS.map(k => [k, v])); };
 export class Sim {
   // mode: solo(혼자), coop(둘이 한 판을 함께), vs(각자 판에서 겨루기)

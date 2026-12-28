@@ -1,7 +1,7 @@
 // 시작점: 화면, 규칙, 입력, 저장을 이어 붙이고 매 순간 돌립니다.
 import { _t, page, lang } from './i18n.js';
 import { Sim } from './sim.js'; import { View, wx, wz } from './view.js'; import { UI, $ } from './ui.js'; import { Friend } from './friend.js'; import { Home } from './home.js'; import * as snd from './audio.js';
-import { data, save, run, connect, relics, relicLv, count, reach, level, meConf, dailyDone, allStars } from './save.js'; import { ENEMIES, EPISODES, ULTS, MISSIONS, MODS, SENDS, HEROES, DUOS, epLabel } from './data.js';
+import { data, save, run, connect, relics, relicLv, count, reach, level, meConf, dailyDone, allStars, allLv } from './save.js'; import { ENEMIES, EPISODES, ULTS, MISSIONS, MODS, SENDS, HEROES, DUOS, epLabel } from './data.js';
 const G = { sim: null, view: null, ui: { sel: 0, drag: null, aiming: false, aim: null } }; let U; const STEP = 1 / 60; let acc = 0, last = 0, ended = false;
 // 뒤로 가기: 폰의 뒤로 단추가 앱을 끄지 않고 앞 화면으로 가게 한다
 const CUT = { 3: '#5ab4ff', 4: '#c060ff', 5: '#ffb52e' };
@@ -15,11 +15,11 @@ G.aimToggle = () => { const s = G.sim; if (s.charge < s.skillNeed) return U.toas
 G.begin = begin;
 function begin(sim) { G.H.close(); $('#prof').hidden = true; if (!G.F.busy) G.H.dress(); G.sim = sim; ended = false; acc = 0; Object.assign(G.ui, { sel: 0, drag: null, aiming: false, aim: null }); U.modal(); U.cache.ni = null; U.cache.nx = null; U.cache.sel = null; U.cache.keys = 0; U.mode('play'); G.view.stage(sim.stage, sim); G.layout(); sim.events.length = 0; snd.setMood('play'); U.hud(); }
 G.start = (st, diff, day = null) => {
-  const end = st === 'endless', E = EPISODES[st]; run.set(null); begin(new Sim({ stage: end ? 0 : st, endless: end, diff: end ? 'normal' : diff, meta: data.lv, relics: relics(), me: meConf(), daily: day, seed: (Math.random() * 1e9) | 0 })); if (!end && !day) U.pick = st;
+  const end = st === 'endless', E = EPISODES[st]; run.set(null); begin(new Sim({ stage: end ? 0 : st, endless: end, diff: end ? 'normal' : diff, meta: allLv(), relics: relics(), me: meConf(), daily: day, seed: (Math.random() * 1e9) | 0 })); if (!end && !day) U.pick = st;
   const intro = () => { if (data.tut) U.banner(end ? _t('끝없는 밤') : day ? _t('오늘의 도전') : `${epLabel(st)} ${E.name}`, day || E?.mod ? MODS[day || E.mod].name : _t('콩 수비대, 준비!')); };
   const ready = () => U.newDevs(G.sim.stage, () => G.sim && intro()); if (!end && !day && data.opt.story && E.talk.length && !data.seen['t' + st]) U.talk(E.talk, () => { data.seen['t' + st] = 1; save(); if (G.sim) ready(); }); else ready();
 };
-G.resume = () => { const r = run.get(); if (!r) return; try { begin(Sim.load(r, data.lv, meConf())); U.banner(G.sim.stage.name, _t('웨이브 ') + G.sim.wave + _t('부터')); if (!G.sim.endless) U.pick = G.sim.stageIndex; } catch (e) { console.warn(e); run.set(null); G.goHome(); } };
+G.resume = () => { const r = run.get(); if (!r) return; try { begin(Sim.load(r, allLv(), meConf())); U.banner(G.sim.stage.name, _t('웨이브 ') + G.sim.wave + _t('부터')); if (!G.sim.endless) U.pick = G.sim.stageIndex; } catch (e) { console.warn(e); run.set(null); G.goHome(); } };
 G.goHome = () => { if (G.F.busy) G.F.quit(); delete $('#app').dataset.duo; $('#wait').hidden = true; G.sim = null; if (!['duo', 'up'].includes(U.tab)) U.tab = 'home'; U.hint(); U.mode('home'); G.view.home(); snd.setMood('home'); if (!U.lastPick) { U.lastPick = 1; U.pick = reach(); } U.home(); G.layout(); };
 // 첫 화면에 반짝이는 별가루
 const motes = Array.from({ length: 26 }, () => ({ x: Math.random(), y: Math.random(), s: Math.random(), p: Math.random() * 6 }));

@@ -1290,4 +1290,6 @@ export default {
   "목숨이 {0} 늘어요.": "Lives +{0}.",
   "은하수 나침반": "Galaxy Compass",
   "필살기가 {0}% 빨리 차요.": "Your ultimate charges {0}% faster.",
+  "장의 두목을 이기면 얻어요. 눌러서 {0}개까지 지녀요. 그 장의 별 15개를 모으면, 또 어려움까지 다 깨면 한 단계씩 올라요.": "Beat a chapter boss to get one. Tap to carry up to {0}. They rank up when you get all 15 stars of the chapter, and again when you clear it on Hard.",
+  "건, 미라, 순은 어려움에서 와요. 다섯 친구를 키우면 함께 강해지고, 따로 더 키울 수도 있어요.": "Geon, Mira and Soon join on Hard. They grow as you raise the five friends, and you can raise them even further here.",
 };
