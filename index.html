@@ -63,7 +63,6 @@
     <div class="mkv"><canvas id="pfcv" aria-label="내 캐릭터"></canvas><div class="pfn"></div><div class="emo"></div></div>
     <nav class="mtabs three"></nav><div class="mbody"></div>
   </section>
-  <div id="open" hidden><div class="sky"></div><h1><img src="img/logo.webp" alt="콩타워" width="774" height="537"></h1><p>눌러서 시작</p></div>
   <div id="talk" hidden></div>
   <div id="cut" aria-hidden="true"></div>
   <div id="chat" hidden></div>
@@ -73,7 +72,7 @@
   <div id="banner"></div>
   <div id="toast" role="status"></div>
   <div id="modal" hidden></div>
-  <div id="load"><img src="img/logo.webp" alt="콩타워" width="774" height="537"><div class="bar"><i></i></div><p>친구들을 부르는 중이에요</p></div>
+  <div id="load"><div class="sky"></div><img src="img/logo.webp" alt="콩타워" width="774" height="537"><div class="bar"><i></i></div><p>친구들을 부르는 중이에요</p></div>
 </div>
 <script>(() => { let v = null; try { v = localStorage.getItem('kong-lang') || (localStorage.getItem('kaun-td-v1') && /^ko/i.test(navigator.language || '') ? 'ko' : 'en'); } catch { /* 저장이 막힌 곳 */ } if (v !== 'ko') { const e = document.getElementById('load'); e.querySelector('img').src = 'img/logo_en.webp'; e.querySelector('p').textContent = "Calling your friends"; } })();</script>
 <script type="module" src="js/main.js"></script>

@@ -1195,4 +1195,10 @@ export default {
   "필살기는 조금 더 기다려야 해요": "Your super needs a little more time",
   "내 필살기!": "My super!",
   "친구의 필살기!": "Friend's super!",
+  // 한 번에 받기
+  "받을 수 있어요": "Ready to collect",
+  "한 번에 받기": "Collect All",
+  "지금은 받을 것이 없어요. 임무를 마치면 여기 맨 위에 나와요.": "Nothing to collect yet. Finished missions show up here at the top.",
+  "별가루 {0}개를 한 번에 받았어요!": "Collected {0} stardust all at once!",
+  "지금은 받을 것이 없어요.": "Nothing to collect right now.",
 };

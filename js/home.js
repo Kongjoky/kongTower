@@ -15,10 +15,6 @@ const SAY = [_t('오늘도 별을 지키러 가자!'), _t('나를 꾸며 줘!'),
 export class Home {
   constructor(G) { this.G = G; this.t = 0; this.yaw = 0.25; this.kick = 0; this.cheer = 0; this.thumbs = new Map(); this.queue = []; this.tab = 'body'; $('#maker').addEventListener('click', e => this.makerClick(e)); this.spin($('#mkcv')); this.spin($('#pfcv')); $('#prof').addEventListener('click', e => this.profClick(e)); }
   get U() { return this.G.U; }
-  // 앱을 켜면 처음 보이는 그림. 누르면 첫 화면으로
-  opening() {
-    const e = $('#open'); e.hidden = false; const go = () => { if (e.hidden || e.classList.contains('bye')) return; snd.unlock(); snd.play('merge', 3); e.classList.add('bye'); setTimeout(() => { e.hidden = true; }, 480); this.cheer = 1.2; }; e.onclick = go; this.start = go;
-  }
   dress() { const v = this.G.view; v.dress(0, look()); v.shoot(0); }
   html() {
     const l = level(), a = levelAt(l), b = levelAt(l + 1), r = run.get(), p = this.U.pick, end = p === 'endless', E = end ? ENDLESS : EPISODES[p] || EPISODES[0], d = daily();
@@ -117,6 +113,6 @@ ${next.length ? _t`<h3>레벨이 오르면</h3><div class="nx">${next.map(q => `
     if (this.shown) { const c = $('#mkcv'), r = c.getBoundingClientRect(), D = Math.min(2, devicePixelRatio || 1), w = Math.round(r.width * D), h = Math.round(r.height * D); if (!w) return; if (c.width !== w || c.height !== h) { c.width = w; c.height = h; } v.portrait(c, { ...o, yaw: this.yaw, zoom: 1.22, y: 0.60 });
       const q = this.queue.shift(); if (q) { const [e, l, id, key] = q, S = SHOT[id], k = this.tc ||= Object.assign(document.createElement('canvas'), { width: 150, height: 150 }); v.dress('T', l); v.portrait(k, { slot: 'T', still: 1, flat: 1, zoom: S[0], y: S[1], yaw: S[2] }); const u = k.toDataURL('image/webp', 0.85); if (this.thumbs.size > 160) this.thumbs.clear(); this.thumbs.set(key, u); e.src = u; } return; }
     if (!$('#prof').hidden) { const c = $('#pfcv'), r = c.getBoundingClientRect(), D = Math.min(2, devicePixelRatio || 1), w = Math.round(r.width * D), h = Math.round(r.height * D), j = this.jump || 0, u = this.turn || 0; if (!w) return; if (c.width !== w || c.height !== h) { c.width = w; c.height = h; } return v.portrait(c, { ...o, ex: j > 0 || u > 0 ? 3 : ex, yaw: this.yaw + u * u * (3 - 2 * u) * 6.283, zoom: 1.12, y: 0.6, lift: Math.sin(j * 3.1416) * 0.34, air: j > 0.05 && j < 0.95 ? 1 : 0, sq: j > 0.95 || j > 0 && j < 0.06 ? 0.3 : 0 }); }
-    if (this.U.tab !== 'home' || !this.cv?.isConnected || !$('#open').hidden && !$('#open').classList.contains('bye')) return; v.portrait(this.cv, { ...o, yaw: 0.22 + Math.sin(this.t * 0.5) * 0.16, zoom: 1.12, y: 0.655 });
+    if (this.U.tab !== 'home' || !this.cv?.isConnected) return; v.portrait(this.cv, { ...o, yaw: 0.22 + Math.sin(this.t * 0.5) * 0.16, zoom: 1.12, y: 0.655 });
   }
 }

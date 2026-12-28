@@ -74,7 +74,7 @@ function input() {
 // 뒤로 갈 곳이 있으면 거기로 가고 true. 첫 화면에서 더 갈 곳이 없으면 false
 function goBack() {
   const click = q => { const e = $(q); if (e) e.click(); return !!e; };
-  if (!$('#open').hidden) return false; if (!$('#talk').hidden) { $('#talk .skip')?.click(); return true; } if (!$('#chat').hidden) { G.F.openChat(false); return true; }
+  if (!$('#talk').hidden) { $('#talk .skip')?.click(); return true; } if (!$('#chat').hidden) { G.F.openChat(false); return true; }
   if (U.open) { const s = G.sim; if (s && !s.over && (s.offer || s.specAsk.length)) return true; if (s?.over) return click('#modal [data-a=h]') || click('#modal [data-a=x]') || true; return click('#modal [data-a=x]') || click('#modal [data-a=n]') || click('#modal [data-a=c]') || click('#modal [data-a=h]') || true; }
   if (G.H.shown) { G.H.close(); return true; } if (!$('#prof').hidden) { G.H.closeProf(); return true; } if (G.sim) { if (G.ui.aiming) G.aimToggle(); else if (G.ui.sel) { G.ui.sel = 0; U.hud(); } else if (G.sim.over) return true; else U.pause(); return true; }
   if (U.tab !== 'home') { snd.play('tap'); U.tab = 'home'; U.home(); return true; } return false;
@@ -99,6 +99,6 @@ function frame(t) {
 async function boot() {
   page(document.body); if (lang === 'en') document.querySelectorAll('img[src$="logo.webp"]').forEach(i => { i.src = 'img/logo_en.webp'; });
   const bar = $('#load .bar i'), wait = () => new Promise(r => setTimeout(r, 0)); snd.init(data.opt); try { G.view = new View($('#gl'), $('#ov')); await G.view.load(u => { bar.style.width = u * 100 + '%'; }); } catch (e) { $('#load p').textContent = _t('이 브라우저에서는 3D 화면을 열 수 없어요. 크롬이나 삼성 인터넷 최신 버전으로 열어 주세요.'); console.warn(e); return; }
-  G.view.dmgOn = data.opt.dmg; U = new UI(G); G.U = U; G.F = new Friend(G); G.H = new Home(G); G.H.dress(); U.icons(); input(); try { await Promise.race([document.fonts.load('20px Jua'), new Promise(r => setTimeout(r, 1500))]); } catch { /* 글꼴 없이도 시작 */ } G.goHome(); back(); if (!/[?&](room|skip)=/.test(location.search) && !window.kongSkip) G.H.opening(); requestAnimationFrame(frame); $('#load').style.opacity = 0; setTimeout(() => $('#load').remove(), 450); new ResizeObserver(G.layout).observe($('#app')); connect(() => { if (!G.sim) { if (!G.H.shown) G.H.dress(); U.home(true); if (!$('#prof').hidden) G.H.drawProf(); } }); G.F.boot();
+  G.view.dmgOn = data.opt.dmg; U = new UI(G); G.U = U; G.F = new Friend(G); G.H = new Home(G); G.H.dress(); U.icons(); input(); try { await Promise.race([document.fonts.load('20px Jua'), new Promise(r => setTimeout(r, 1500))]); } catch { /* 글꼴 없이도 시작 */ } G.goHome(); back(); requestAnimationFrame(frame); /* 여는 그림은 적어도 1.2초 보여 주고, 누르지 않아도 첫 화면으로 넘어간다 */ setTimeout(() => { $('#load').classList.add('bye'); G.H.cheer = 1.2; setTimeout(() => $('#load').remove(), 480); }, Math.max(0, 1200 - performance.now())); new ResizeObserver(G.layout).observe($('#app')); connect(() => { if (!G.sim) { if (!G.H.shown) G.H.dress(); U.home(true); if (!$('#prof').hidden) G.H.drawProf(); } }); G.F.boot();
 }
 window.kaun = G; G.EPS = EPISODES; boot();
