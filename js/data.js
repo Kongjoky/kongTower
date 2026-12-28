@@ -3,6 +3,7 @@ import { _t } from './i18n.js';
 export { CHAPTERS, EPISODES, MODS, epLabel } from './episodes.js';
 // 장의 작은 그림. t8은 끝없는 밤이 쓴다
 export const thumb = c => `img/t${c < 8 ? c : c + 1}.webp`;
+export const mapNo = i => (i === 'endless' ? 60 : i < 60 ? i : i + 1); // 맵 그림 번호. e60은 끝없는 밤이 쓴다
 export const COLS = 7, ROWS = 10; // 기본 맵 크기. 7장부터는 편마다 cols, rows가 따로 있다
 export const HERO_KEYS = ['kong', 'ria', 'jumi', 'kaun', 'rua'], HARD_KEYS = ['geon', 'mira', 'soon'], ALL_KEYS = [...HERO_KEYS, ...HARD_KEYS]; // 건, 미라, 순은 어려움에서만 온다
 
@@ -166,6 +167,10 @@ export const ENEMIES = {
   boss10: { name: _t('태엽 대장'), boss: true, hp: 1, spd: 0.44, size: 1.35, gold: 12, power: 'rush', desc: _t('태엽을 감아 모든 적을 3초 동안 빠르게 해요.') },
   boss11: { name: _t('거울 마녀'), boss: true, hp: 0.95, spd: 0.45, size: 1.35, gold: 12, power: 'blink', desc: _t('거울로 훌쩍 앞으로 뛰어가고, 가짜 그림자를 남겨요.') },
   boss12: { name: _t('달그림자 임금'), boss: true, hp: 1.1, spd: 0.42, size: 1.5, gold: 12, power: 'moon', desc: _t('달빛을 가려 모두의 눈을 어둡게 하고, 새 두목들의 힘을 돌아가며 써요.') },
+  boss13: { name: _t('쿠키 대왕'), boss: true, hp: 1, spd: 0.44, size: 1.35, gold: 12, power: 'feast', desc: _t('과자를 나눠 줘서 모든 적이 체력을 조금 되찾아요.') },
+  boss14: { name: _t('티라노 대장'), boss: true, hp: 1, spd: 0.46, size: 1.45, gold: 12, power: 'roar', desc: _t('크게 울부짖어 우리 동료 넷을 잠깐 굳게 하고 앞으로 달려요.') },
+  boss15: { name: _t('호박 마술사'), boss: true, hp: 1, spd: 0.44, size: 1.35, gold: 12, power: 'trick', desc: _t('모자에서 적 셋을 꺼내고 보호막을 둘러요.') },
+  boss16: { name: _t('블랙홀 임금'), boss: true, hp: 1.1, spd: 0.42, size: 1.5, gold: 12, power: 'hole', desc: _t('모두의 눈을 어둡게 하고, 꿈 구슬을 훔친 두목들의 힘을 돌아가며 써요.') },
 };
 // 한 적을 짝이 되는 두 친구가 이어서 때리면 터지는 속성 연계. 콤비가 되는 짝과 같다
 export const REACTS = {
@@ -196,6 +201,10 @@ export const RELICS = [
   { name: _t('태엽 심장'), v: [4, 6, 8], desc: v => _t`모두의 공격 속도가 ${v}% 빨라져요.` },
   { name: _t('거울 조각'), v: [6, 9, 12], desc: v => _t`소환한 친구에게 ${v}% 확률로 별이 하나 더 붙어요.` },
   { name: _t('초승달 목걸이'), v: [20, 30, 40], desc: v => _t`내 캐릭터의 공격력이 ${v}% 늘어요.` },
+  { name: _t('별사탕 단지'), v: [4, 6, 8], desc: v => _t`소환 값이 ${v}% 싸져요.` },
+  { name: _t('공룡 알'), v: [8, 12, 16], desc: v => _t`적이 주는 금화가 ${v}% 늘어요.` },
+  { name: _t('풍선 다발'), v: [2, 3, 4], desc: v => _t`목숨이 ${v} 늘어요.` },
+  { name: _t('은하수 나침반'), v: [8, 12, 16], desc: v => _t`필살기가 ${v}% 빨리 차요.` },
 ];
 export const RELIC_MAX = 3;
 // 오늘의 임무 후보

@@ -30,10 +30,10 @@ export function assemble(name, list, pal) {
   return Pack.models[name] = { ...geometry(buf, { n, t, s: S, raw: 1, o: 0, p: { ...base.p, ...p }, h, f, hb: 2 }, idx), made: true };
 }
 export async function loadPack(tick) {
-  const get = async f => { const r = await fetch(f); if (!r.ok) throw new Error('models ' + r.status); return r.json(); }, [j, j2] = await Promise.all([get('data/models.json'), get('data/more.json')]); tick?.(0.6); const buf = await inflate(bytes(j.z)); tick?.(0.8);
+  const get = async f => { const r = await fetch(f); if (!r.ok) throw new Error('models ' + r.status); return r.json(); }, [j, j2, j3] = await Promise.all([get('data/models.json'), get('data/more.json'), get('data/boss.json')]); tick?.(0.6); const buf = await inflate(bytes(j.z)); tick?.(0.8);
   for (const k in j.models) Pack.models[k] = geometry(buf, j.models[k]);
   Pack.props = j.props.map(m => ({ p: new Int16Array(buf.slice(m.o, m.o + m.n * 6)), i: new Uint16Array(buf.slice(m.o + m.n * 6, m.o + m.n * 6 + m.t * 6)), s: m.s / 32767 })); Pack.scenes = j.scenes;
-  const buf2 = await inflate(bytes(j2.z)); for (const k in j2.models) Pack.models[k] = geometry(buf2, j2.models[k]); more = { buf: buf2, parts: j2.parts };
+  const buf2 = await inflate(bytes(j2.z)); for (const k in j2.models) Pack.models[k] = geometry(buf2, j2.models[k]); const buf3 = await inflate(bytes(j3.z)); for (const k in j3.models) Pack.models[k] = geometry(buf3, j3.models[k]); more = { buf: buf2, parts: j2.parts };
   const pb = Pack.props.length; for (const m of j2.props || []) Pack.props.push({ p: new Int16Array(buf2.slice(m.o, m.o + m.n * 6)), i: new Uint16Array(buf2.slice(m.o + m.n * 6, m.o + m.n * 6 + m.t * 6)), s: m.s / 32767 }); Pack.scenes2 = (j2.scenes || []).map(L => L.map(q => [q[0] < 0 ? -1 - q[0] : q[0] + pb, ...q.slice(1)])); tick?.(1);
 }
 // 그 편의 소품을 제자리에 놓아, 캐릭터가 뒤로 지나갈 때 가려지게 하는 덩어리를 만든다
