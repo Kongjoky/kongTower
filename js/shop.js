@@ -47,26 +47,26 @@ export function gearSum(g) {
 export const TOWERS = [
   { name: _t('별등대'), cost: 0, desc: _t('처음부터 있던 우리 등대예요.') },
   { name: _t('콩 대포 탑'), cost: 20000, icon: 'tw1', every: 3.2, hp: 0.55, range: 4.4, color: '#a4f04a', desc: _t('등대 가까이 온 적에게 3초마다 왕콩을 쏴요.') },
-  { name: _t('얼음 수정 탑'), cost: 28000, icon: 'tw2', slow: 0.35, range: 3, color: '#8fe0ff', desc: _t('등대 둘레 세 칸의 적이 35% 느려져요.') },
+  { name: _t('얼음 수정 탑'), cost: 28000, icon: 'tw2', slow: 0.25, range: 3, color: '#8fe0ff', desc: _t('등대 둘레 세 칸의 적이 25% 느려져요.') },
   { name: _t('번개 탑'), cost: 40000, icon: 'tw3', every: 4, hp: 0.45, n: 5, color: '#c08aff', desc: _t('4초마다 가장 앞선 적 다섯에게 번개가 떨어져요.') },
-  { name: _t('수호 탑'), cost: 55000, icon: 'tw4', life: 6, heal: 2, color: '#ffe27a', desc: _t('목숨이 6 늘고, 두 웨이브마다 목숨 1을 되살려요.') },
-  { name: _t('황금 탑'), cost: 75000, icon: 'tw5', gold: 12, color: '#ffd23a', desc: _t('적이 주는 금화가 12% 늘고, 웨이브마다 금화를 더 받아요.') },
+  { name: _t('수호 탑'), cost: 55000, icon: 'tw4', life: 4, heal: 3, color: '#ffe27a', desc: _t('목숨이 4 늘고, 세 웨이브마다 목숨 1을 되살려요.') },
+  { name: _t('황금 탑'), cost: 75000, icon: 'tw5', gold: 8, color: '#ffd23a', desc: _t('적이 주는 금화가 8% 늘고, 웨이브마다 금화를 더 받아요.') },
   { name: _t('불꽃 탑'), cost: 24000, icon: 'tw6', every: 1.6, hp: 0.16, ring: 2.7, color: '#ff7a2a', desc: _t('등대 둘레 두 칸 반 안의 적을 계속 불태워요.') },
-  { name: _t('왕사탕 탑'), cost: 48000, icon: 'tw7', every: 5, push: 1.8, n: 8, range: 3.6, color: '#ff7ab8', desc: _t('5초마다 등대 가까이 온 적 여덟을 뒤로 밀어내요.') },
+  { name: _t('왕사탕 탑'), cost: 48000, icon: 'tw7', every: 5, push: 1.3, n: 8, range: 3.6, color: '#ff7ab8', desc: _t('5초마다 등대 가까이 온 적 여덟을 뒤로 밀어내요.') },
   { name: _t('바람개비 탑'), cost: 18000, icon: 'tw8', every: 2.4, hp: 0.6, n: 3, air: 1, color: '#6af0d8', desc: _t('맵 어디서든 하늘을 나는 적 셋을 쏘아요.') },
-  { name: _t('달빛 탑'), cost: 52000, icon: 'tw9', spdAll: 20, color: '#b8c4ff', desc: _t('우리 편 모두의 공격 속도가 20% 빨라져요.') },
-  { name: _t('태양 탑'), cost: 62000, icon: 'tw10', atkAll: 25, color: '#ffc23a', desc: _t('우리 편 모두의 공격력이 25% 늘어요.') },
-  { name: _t('시계 탑'), cost: 68000, icon: 'tw11', every: 13, stop: 1.4, color: '#ffe9b0', desc: _t('13초마다 모든 적의 시간을 멈춰요. 두목은 느려져요.') },
-  { name: _t('꽃 탑'), cost: 32000, icon: 'tw12', life: 2, heal: 1, color: '#ff9ac8', desc: _t('목숨이 2 늘고, 웨이브마다 목숨 1을 되살려요.') },
-  { name: _t('별똥별 탑'), cost: 38000, icon: 'tw13', star: 60, color: '#ffe76a', desc: _t('별비가 60% 빨리 차요.') },
+  { name: _t('달빛 탑'), cost: 52000, icon: 'tw9', spdAll: 12, color: '#b8c4ff', desc: _t('우리 편 모두의 공격 속도가 12% 빨라져요.') },
+  { name: _t('태양 탑'), cost: 62000, icon: 'tw10', atkAll: 15, color: '#ffc23a', desc: _t('우리 편 모두의 공격력이 15% 늘어요.') },
+  { name: _t('시계 탑'), cost: 68000, icon: 'tw11', every: 13, stop: 1, color: '#ffe9b0', desc: _t('13초마다 모든 적의 시간을 멈춰요. 두목은 느려져요.') },
+  { name: _t('꽃 탑'), cost: 32000, icon: 'tw12', life: 2, heal: 2, color: '#ff9ac8', desc: _t('목숨이 2 늘고, 두 웨이브마다 목숨 1을 되살려요.') },
+  { name: _t('별똥별 탑'), cost: 38000, icon: 'tw13', star: 35, color: '#ffe76a', desc: _t('별비가 35% 빨리 차요.') },
   { name: _t('로봇 탑'), cost: 90000, icon: 'tw14', every: 2.6, hp: 1.2, n: 1, top: 1, color: '#4af0ff', desc: _t('맵 어디서든 가장 튼튼한 적에게 센 광선을 쏴요. 두목에게는 두 배예요.') },
-  { name: _t('버섯 탑'), cost: 36000, icon: 'tw15', weak: 0.45, range: 4.6, color: '#ff8a7a', desc: _t('등대 둘레 네 칸 반 안의 적이 피해를 45% 더 받아요.') },
+  { name: _t('버섯 탑'), cost: 36000, icon: 'tw15', weak: 0.25, range: 4.6, color: '#ff8a7a', desc: _t('등대 둘레 네 칸 반 안의 적이 피해를 25% 더 받아요.') },
   { name: _t('용 탑'), cost: 120000, icon: 'tw16', every: 4, hp: 0.5, ring: 5, color: '#ff4a2a', desc: _t('4초마다 다섯 칸 안의 모든 적에게 큰 불을 뿜어요.') },
-  { name: _t('무지개 탑'), cost: 200000, icon: 'tw17', atkAll: 10, spdAll: 8, gold: 6, life: 2, heal: 3, every: 4, hp: 0.5, n: 3, color: '#ff9af0', desc: _t('공격력 10%, 속도 8%, 금화 6%, 목숨 2가 늘고, 별빛 번개도 쏴요.') },
+  { name: _t('무지개 탑'), cost: 200000, icon: 'tw17', atkAll: 5, spdAll: 4, gold: 3, life: 1, heal: 5, every: 4, hp: 0.4, n: 3, color: '#ff9af0', desc: _t('공격력 5%, 속도 4%, 금화 3%, 목숨 1이 늘고, 별빛 번개도 쏴요.') },
 ]; for (const T of TOWERS) T.cash ??= null;
 // 직접 만든 친구: 다섯까지. 자리의 공격과 레벨을 물려받고, 성격 하나를 더한다
-// 한 판에 탑을 다섯까지 세운다. 첫 탑은 별등대 자리, 나머지는 작은 탑이라 힘이 30%다. 판에서 금화로 별을 올린다
-export const TOWER_MAX = 5, TOWER_POW = [1, 1.2, 1.4, 1.65, 2], TOWER_UP = [90, 180, 320, 520], TOWER_SIDE = 0.3;
+// 한 판에 탑을 다섯까지 세운다. 첫 탑은 별등대 자리, 나머지는 작은 탑이라 힘이 20%다. 판에서 금화로 별을 올린다
+export const TOWER_MAX = 5, TOWER_POW = [1, 1.12, 1.24, 1.36, 1.5], TOWER_UP = [60, 100, 160, 240], TOWER_SIDE = 0.2;
 export const cleanTowers = a => [...new Set((Array.isArray(a) ? a : a ? [a] : []).map(Number))].filter(i => i > 0 && TOWERS[i]).slice(0, TOWER_MAX);
 export const MADE_MAX = 5, MADE_COST = [500, 2000, 4000, 8000, 12000];
 export const TRAITS = [

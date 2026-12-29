@@ -1685,4 +1685,13 @@ export default {
   "날씨가 매시간 바뀌어요. 비가 오면 불이 약해져요.": "The weather changes every hour. Rain weakens fire.",
   "두목만 나오는 보스 러시가 열렸어요.": "Boss Rush is open: nothing but bosses.",
   "금화로 친구를 소환해요. 같은 친구, 같은 별끼리 끌어다 놓으면 별이 하나 올라가요. 별 4개가 되면 두 갈래 중 하나로 각성하고, 별 4개 둘이 만나면 콤비가 됩니다. 친구는 {0}명까지 둘 수 있고, 꽉 찬 뒤에 소환하면 별 1개 친구와 바로 합쳐져요. 아래 친구 얼굴을 누르면 단련해서 그 친구 모두의 공격력이 {1}%씩 올라요. 위쪽 줄의 약점 속성으로 때리면 1.5배 아파해요. 금화를 남겨 두면 웨이브마다 이자가 붙어요. 친구를 누르면 누구를 먼저 때릴지도 고를 수 있어요. 탑을 누르면 금화로 별을 올리고, 작은 탑은 끌어서 옮길 수 있어요.": "Summon heroes with gold. Drag the same hero with the same stars together to gain a star. At 4 stars a hero awakens into one of two paths, and two 4-star heroes can become a duo. You can place up to {0} heroes, and when it's full a new summon merges with a 1-star hero. Tap a face at the bottom to train that hero and raise its damage by {1}%. Hitting with the weakness shown at the top hurts 1.5 times as much. Gold you save earns interest every wave. Tap a hero to choose who it attacks first. Tap a tower to upgrade it with gold, and drag small towers to move them.",
+  "등대 둘레 세 칸의 적이 25% 느려져요.": "Enemies within 3 tiles of the lighthouse move 25% slower.",
+  "적이 주는 금화가 8% 늘고, 웨이브마다 금화를 더 받아요.": "Enemies drop 8% more gold, and you get extra gold every wave.",
+  "우리 편 모두의 공격 속도가 12% 빨라져요.": "Your whole team attacks 12% faster.",
+  "우리 편 모두의 공격력이 15% 늘어요.": "Your whole team deals 15% more damage.",
+  "목숨이 2 늘고, 두 웨이브마다 목숨 1을 되살려요.": "2 more lives, and restores 1 life every two waves.",
+  "별비가 35% 빨리 차요.": "Starfall charges 35% faster.",
+  "등대 둘레 네 칸 반 안의 적이 피해를 25% 더 받아요.": "Enemies within 4.5 tiles of the lighthouse take 25% more damage.",
+  "공격력 5%, 속도 4%, 금화 3%, 목숨 1이 늘고, 별빛 번개도 쏴요.": "+5% damage, +4% speed, +3% gold, +1 life, and it shoots star lightning.",
+  "탑을 다섯까지 세워요. 첫 탑은 별등대 자리에서 온 힘을 내고, 작은 탑은 길가에서 20%의 힘을 내요. 위의 작은 탑을 누르면 별등대 자리로 옮겨요.": "Set up to five towers. The first stands at the lighthouse with full power. Small towers stand by the road with 20% power. Tap a small tower above to move it to the lighthouse.",
 };

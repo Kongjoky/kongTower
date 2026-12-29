@@ -266,7 +266,7 @@ export const RULES = {
   baseHp: 34, growth: 1.30, late: 1.0,
   weak: 1.5, resist: 0.7,
   trainBase: 25, trainStep: 10, trainGain: 0.25,
-  trialCd: 50, trialHp: 13, towerDmg: 0.15, rushHp: 14, rushMini: 8,
+  trialCd: 50, trialHp: 13, towerDmg: 0.08, rushHp: 14, rushMini: 8,
   skillKills: 28,
   cardWaves: [2, 5, 8, 11, 14, 17],
   metaGain: 0.05, metaSoft: 30, metaGain2: 0.02, metaMax: 60, // 30레벨부터는 별빛 레벨: 조금씩 오래 자란다
