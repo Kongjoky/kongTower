@@ -11,6 +11,7 @@ const keep = { get() { try { return localStorage.getItem(KEY); } catch { return 
 
 // 별명은 낱말 둘의 번호로 만든다. 직접 쓴 아이디도 있으면 함께 보낸다
 export const NICK = [[_t('용감한'), _t('반짝이는'), _t('씩씩한'), _t('졸린'), _t('날쌘'), _t('웃는'), _t('든든한'), _t('통통한'), _t('노래하는'), _t('춤추는'), _t('꿈꾸는'), _t('똑똑한'), _t('따뜻한'), _t('신나는'), _t('조용한'), _t('배고픈'), _t('하늘을 나는'), _t('숨은'), _t('빛나는'), _t('느긋한')], [_t('콩알'), _t('별똥별'), _t('고래'), _t('토끼'), _t('펭귄'), _t('여우'), _t('고양이'), _t('강아지'), _t('판다'), _t('다람쥐'), _t('부엉이'), _t('거북이'), _t('구름'), _t('달님'), _t('도토리'), _t('당근'), _t('만두'), _t('호빵'), _t('로켓'), _t('눈사람')]];
+const idx = i => ((Math.floor(+i) || 0) % 20 + 20) % 20;
 const at = (L, i) => L[((Math.floor(+i) || 0) % L.length + L.length) % L.length];
 // 아이디에 쓸 수 있는 글자만 남긴다
 export const tidyId = t => [...String(t || '').normalize('NFC').replace(/[^\p{L}\p{N} _.!?~-]/gu, '').replace(/\s+/g, ' ').trim()].slice(0, 10).join('');
@@ -84,5 +85,8 @@ export class Net {
   // 이 폰에서 온라인으로 들어간 적이 있는지
   get known() { try { return !!this.uid || Object.keys(localStorage).some(k => k.startsWith('firebase:authUser:') && k.endsWith(':' + this.name)); } catch { return !!this.uid; } }
   // 방과 익명 번호를 서버에서 지운다. 다음에 들어가면 새 번호를 받는다
-  async erase() { await this.open(); await this.leave(); await this.sweep(); const u = this.auth.currentUser; try { await late(u.delete(), 9000, 'slow'); } catch (e) { console.warn('erase', e.message); await this.auth.signOut(); } this.close(); this.ready = null; this.uid = null; }
+  // ── 끝없는 밤 순위 ── 서버에는 숫자 하나만 둔다: 웨이브 x 400 + 낱말 별명의 번호. 직접 쓴 아이디는 올리지 않는다
+  async night(wave, n) { await this.open(); const p = 'stats/kt-night'; if (wave > 0) { const v = Math.min(249, wave) * 400 + idx(n?.[0]) * 20 + idx(n?.[1]); await late(this.F.set(this.ref(p + '/' + this.uid), v), 9000, 'slow').catch(e => console.warn('night', e.message)); } const L = Object.entries(await this.read(p) || {}).filter(([, v]) => Number.isInteger(v) && v >= 400 && v < 1e5).sort((a, b) => Math.floor(b[1] / 400) - Math.floor(a[1] / 400)).map(([u, v], i) => ({ no: i + 1, me: u === this.uid, w: Math.floor(v / 400), n: [Math.floor(v % 400 / 20), v % 20] })); return { top: L.slice(0, 3), mine: L.find(q => q.me) || null }; }
+  async nightOff() { await this.open(); await this.F.remove(this.ref('stats/kt-night/' + this.uid)); }
+  async erase() { await this.open(); await this.F.remove(this.ref('stats/kt-night/' + this.uid)).catch(() => {}); await this.leave(); await this.sweep(); const u = this.auth.currentUser; try { await late(u.delete(), 9000, 'slow'); } catch (e) { console.warn('erase', e.message); await this.auth.signOut(); } this.close(); this.ready = null; this.uid = null; }
 }

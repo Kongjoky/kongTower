@@ -35,7 +35,17 @@ export class Home {
   daily() {
     const c = daily(), E = EPISODES[c.e], v = this.G.view; snd.play('tap'); this.U.modal(_t`<h2>오늘의 도전</h2><div class="dayc" style="background-image:url(${thumb(E.ch)})"><b>${epLabel(c.e)} ${E.name}</b><img alt="" src="${v.foeIcon(E.boss || E.chief)}"></div>${this.U.modLine(c.m)}<p>적이 조금 더 단단해요. 오늘 처음 이기면 별가루 250개를 더 받아요.</p><p class="note">지금까지 ${c.n}번 이겼어요. 도전은 자정에 바뀌어요.</p><button class="btn big sheen go" data-a="go"><b>${c.ok ? _t('한 번 더') : _t('도전하기')}</b></button><button class="btn plain" data-a="x">닫기</button>`, m => this.U.click(m, a => { this.U.modal(); if (a === 'go') this.G.start(c.e, 'normal', c.m); }));
   }
-  night() { if (!this.U.open_('endless')) { snd.play('fail'); return this.U.toast(_t('2장을 깨면 열려요')); } snd.play('tap'); this.U.modal(_t`<h2>끝없는 밤</h2><div class="dayc" style="background-image:url(img/t8.webp)"><b>최고 기록 웨이브 ${data.best}</b><img alt="" src="${this.G.view.foeIcon('boss6')}"></div><p>끝이 없는 밤이에요. 열 웨이브마다 두목이 바뀌어요. 어디까지 버틸까요?</p><button class="btn big sheen go" data-a="go"><b>출전</b></button><button class="btn plain" data-a="x">닫기</button>`, m => this.U.click(m, a => { this.U.modal(); if (a === 'go') this.G.start('endless'); })); }
+  night() {
+    if (!this.U.open_('endless')) { snd.play('fail'); return this.U.toast(_t('2장을 깨면 열려요')); } snd.play('tap');
+    this.U.modal(_t`<h2>끝없는 밤</h2><div class="dayc" style="background-image:url(img/t8.webp)"><b>최고 기록 웨이브 ${data.best}</b><img alt="" src="${this.G.view.foeIcon('boss6')}"></div><h3 class="t3h">${I3('crown', '')}${_t('지금 1, 2, 3등')}</h3><div class="top3"><div class="none">순위를 불러오고 있어요</div></div><div class="t3me"></div><button class="btn big sheen go" data-a="go"><b>출전</b></button><button class="btn plain" data-a="x">닫기</button>`, m => { this.rank(m); this.U.click(m, a => { this.U.modal(); if (a === 'go') this.G.start('endless'); }); });
+  }
+  // 끝없는 밤 상위 세 명. 내 기록은 '올리기'를 누른 사람 것만 올린다
+  async rank(m) {
+    const F = this.G.F, box = m.querySelector('.top3'), foot = m.querySelector('.t3me'), on = data.opt.rank; let r = null; try { r = await F.net.night(on ? data.best : 0, F.nick); } catch (e) { console.warn('rank', e.message); } finally { if (this.U.tab !== 'duo') F.net.close(); }
+    if (!box.isConnected) return; if (!r) { box.innerHTML = _t`<div class="none">지금은 순위를 볼 수 없어요. 인터넷을 확인해 주세요.</div>`; return; }
+    const line = q => `<div class="${q.me ? 'me' : ''}"><i>${q.no}</i><b>${q.me ? nickName(F.nick) : nickName(q.n)}</b><span>${_t`웨이브 ${q.w}`}</span></div>`; box.innerHTML = r.top.length ? r.top.map(line).join('') : _t`<div class="none">아직 기록이 없어요. 첫 번째 주인공이 되어 보세요!</div>`;
+    if (r.mine && r.mine.no > 3) foot.innerHTML = `<div class="top3">${line(r.mine)}</div>`; else if (!on && data.best) { foot.innerHTML = _t`<button class="btn blue" data-up1><b>내 기록 올리기</b></button><p class="note">웨이브 숫자와 낱말 별명만 올라가요. 직접 쓴 아이디는 올라가지 않아요.</p>`; foot.querySelector('[data-up1]').onclick = () => { data.opt.rank = true; save(); snd.play('merge', 3); foot.innerHTML = ''; this.rank(m); }; } else if (on) { foot.innerHTML = _t`<button class="lnk" data-dn1>내 기록 내리기</button>`; foot.querySelector('[data-dn1]').onclick = async () => { data.opt.rank = false; save(); snd.play('tap'); foot.innerHTML = ''; try { await F.net.nightOff(); } catch { /* 다음에 다시 */ } this.rank(m); }; }
+  }
   click(k) {
     if (k === 'id') this.askId(); else if (k === 'prof') this.prof(); else if (k === 'train') this.prof('train'); else if (k === 'maker') this.maker(); else if (k === 'daily') this.daily(); else if (k === 'night') this.night(); else if (k === 'resume') this.G.resume(); else { snd.play('tap'); this.U.tab = k === 'play' ? 'go' : k; this.U.home(); }
   }
