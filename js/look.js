@@ -1,7 +1,7 @@
 // 나만의 캐릭터: 고를 수 있는 모습과 능력, 여는 조건, 저장된 값을 확인하는 일
 import { _t } from './i18n.js';
 import { ABILS, PERKS, ULTS } from './data.js'; import { RACES, GEAR } from './shop.js';
-export const EYES = ['kong', 'ria', 'jumi', 'kaun', 'rua', 'geon', 'mira', 'soon'];
+export const EYES = ['kong', 'ria', 'jumi', 'kaun', 'rua', 'geon', 'mira', 'soon', 'ruri'];
 export const SKINS = ['#ffe6d4', '#ffd8bc', '#f2bf98', '#d99a6c', '#b07a54', '#80543a', '#93c768', '#6cab4e', '#4d8a62', '#fff3ec', '#e6dcff', '#cfe8f4']; // 6부터는 오크, 9부터는 요정
 export const HAIRC = ['#6a4632', '#2a2230', '#e8b04a', '#f0dca8', '#d8583a', '#f3a4d6', '#8a6ae0', '#5a9cf0', '#4fc0a0', '#d0d2e0'];
 export const DYES = ['#ffffff', '#fff0d0', '#ffd84a', '#ff9a3a', '#e85a5a', '#ff8ac0', '#b07aff', '#4f8ae8', '#4fd0c8', '#5fc97a', '#8a5a3a', '#3a3a5a'];
@@ -12,7 +12,7 @@ export const HATS = [['', _t('없음'), 0], ['t_ribbon', _t('리본'), 0], ['t_s
 export const ARMS = [['w_sling', _t('새총'), 0], ['w_fire', _t('불꽃 지팡이'), 0], ['w_snow', _t('눈꽃 지팡이'), 0], ['w_sun', _t('해님 지팡이'), 0, 500], ['w_bolt', _t('번개 지팡이'), 0, 700], ['w_hammer', _t('큰 망치'), 0, 1000], ['w_moon', _t('달님 지팡이'), 0, 1400], ['w_sword', _t('별빛 검'), 0, 2200], ['w_lolly', _t('왕사탕'), 0, 600], ['w_pin', _t('바람개비'), 0, 1000]];
 export const BACKS = [['', _t('없음'), 0], ['b_cape', _t('망토'), 0], ['b_pack', _t('책가방'), 0, 400], ['b_balloon', _t('풍선'), 0, 800], ['b_fly', _t('나비 날개'), 0, 1300], ['b_angel', _t('천사 날개'), 0, 2600], ['b_wind', _t('바람 날개띠'), 0, 1500], ['b_dragon', _t('꼬마 용 날개'), 0, 2500]];
 // 능력은 별이 모이면 하나씩 열린다. 뒤의 것들은 별가루로 배운다
-export const ABNEED = [0, 0, 0, 10, 20, 40, 60, 90, 0, 0, 0, 0], ABCOST = [0, 0, 0, 0, 0, 0, 0, 0, 600, 1000, 1600, 2400], PKNEED = [0, 0, 15, 30, 50, 80, 0, 0, 0, 0, 0, 0], PKCOST = [0, 0, 0, 0, 0, 0, 500, 800, 1200, 1600, 2200, 3000];
+export const ABNEED = [0, 0, 0, 10, 20, 40, 60, 90, 0, 0, 0, 0, 0], ABCOST = [0, 0, 0, 0, 0, 0, 0, 0, 600, 1000, 1600, 2400, 2800], PKNEED = [0, 0, 15, 30, 50, 80, 0, 0, 0, 0, 0, 0], PKCOST = [0, 0, 0, 0, 0, 0, 500, 800, 1200, 1600, 2200, 3000];
 export const PK2LV = 10; // 두 번째 특기가 열리는 내 캐릭터 레벨
 // 꾸미기 차림표: 저장되는 순서와 같다
 export const SLOTS = [

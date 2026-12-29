@@ -1,8 +1,8 @@
 // 움직임: 숨쉬기, 공격, 걷기, 날기. 뼈 번호는 몸1 머리2 머리카락3 왼팔4 오른팔5 무기6 다리7,8 망토9 날개10,11 도는것12
-import { root, joint } from './crowd.js';
+import { root, joint, pose } from './crowd.js';
 const S = Math.sin, C_ = Math.cos, cl = (x, a, b) => Math.max(a, Math.min(b, x));
-export const FACE = { kong: 0, ria: 5, jumi: 10, kaun: 15, rua: 20, geon: 48, mira: 53, soon: 58 };  // 얼굴 그림 자리: 기본, 깜빡, 싸움, 기쁨, 아픔
-const STYLE = { kong: { arm: -0.5, back: 0.5, z: -0.07, tw: -0.35 }, ria: { arm: -1.5, back: 1.1, z: 0.09, tw: 0.35 }, jumi: { arm: -1.1, back: 0.5, z: 0.06, tw: 0.25 }, kaun: { arm: -1.7, back: 1.3, z: 0.1, tw: 0.45 }, rua: { arm: -1.4, back: 0.6, z: 0.05, tw: 0.2 }, geon: { arm: -1.7, back: 1.7, z: 0.13, tw: 0.4 }, mira: { arm: -1.2, back: 0.6, z: 0.05, tw: 0.22 }, soon: { arm: -1.6, back: 0.9, z: 0.05, tw: 0.4 }, star: { arm: -2.2, back: 0.6, z: 0.02, tw: 0.1 } };
+export const FACE = { kong: 0, ria: 5, jumi: 10, kaun: 15, rua: 20, geon: 48, mira: 53, soon: 58, ruri: 64 };  // 얼굴 그림 자리: 기본, 깜빡, 싸움, 기쁨, 아픔
+const STYLE = { kong: { arm: -0.5, back: 0.5, z: -0.07, tw: -0.35 }, ria: { arm: -1.5, back: 1.1, z: 0.09, tw: 0.35 }, jumi: { arm: -1.1, back: 0.5, z: 0.06, tw: 0.25 }, kaun: { arm: -1.7, back: 1.3, z: 0.1, tw: 0.45 }, rua: { arm: -1.4, back: 0.6, z: 0.05, tw: 0.2 }, geon: { arm: -1.7, back: 1.7, z: 0.13, tw: 0.4 }, mira: { arm: -1.2, back: 0.6, z: 0.05, tw: 0.22 }, soon: { arm: -1.6, back: 0.9, z: 0.05, tw: 0.4 }, ruri: { arm: -1.4, back: 0.8, z: 0.06, tw: 0.3 }, star: { arm: -2.2, back: 0.6, z: 0.02, tw: 0.1 } };
 // v: { x,y,z, yaw, s, t(시간), kick(1→0), wind(0→1), sq(눌림), air, still }
 // o.model: 내 캐릭터처럼 이름이 따로 있는 모델. 그때 k는 움직임을 빌려 올 친구
 export function hero(C, k, form, v, o) {
@@ -15,7 +15,10 @@ export function hero(C, k, form, v, o) {
   const a5 = joint(C, 5, B, (st ? 0 : S(t * 1.45 + 2) * 0.05) + e * A.arm + w * A.back - (v.cheer || 0) * 2.2, 0, (v.air ? 0.5 : 0) + e * -0.1); C.bone(6, a5);
   const lg = v.air ? 0.5 : 0; joint(C, 7, R, lg); joint(C, 8, R, -lg); joint(C, 9, B, (st ? 0.05 : 0.09 + S(t * 2.1) * 0.06) + e * 0.35 + (v.air ? 0.6 : 0));
   const fp = st ? 0 : S(t * (form === 3 && !o.model ? 13 : 9)) * 0.42; joint(C, 10, B, 0, fp, fp * 0.25); joint(C, 11, B, 0, -fp, -fp * 0.25); joint(C, 12, R, 0, t * 1.7, 0, 0, st ? 0 : S(t * 2.3) * 0.04, 0);
+  // 별이 오를 때 붙는 진화 장식: 몸을 따라 움직이고, 날개는 천천히 퍼덕인다
+  if (o.ev && C.put(o.ev, { ...o, line: (o.line ?? 1) * 0.75 }) >= 0) { C.pv = EVP; for (const i of [1, 2, 4, 5, 9]) C.bone(i, pose(i)); const f2 = st ? 0.12 : 0.1 + S(t * 3.1) * 0.2 + e * 0.25 + (v.cheer || 0) * 0.3; joint(C, 10, B, 0, f2, f2 * 0.3); joint(C, 11, B, 0, -f2, -f2 * 0.3); joint(C, 12, R, 0, st ? 0.4 : t * 0.9, 0, 0, st ? 0 : S(t * 1.8) * 0.03, 0); }
 }
+const EVP = { 10: [0.07, 0.42, -0.2], 11: [-0.07, 0.42, -0.2], 12: [0, 0, 0] };
 const FOE = {
   mole: { m: 'walk', leg: 0.8, arm: 0.6, roll: 0.09, b: 0.05, f: 1.1 }, drummer: { m: 'walk', leg: 0.6, arm: 1.0, roll: 0.06, b: 0.06, f: 0.9 }, mirror: { model: 'boss11', m: 'float', b: 0.06, up: 0.05, arm: 0.2 }, boss9: { m: 'hop', a: 0.11, f: 0.55 }, boss10: { m: 'walk', leg: 0.5, arm: 0.45, roll: 0.05, b: 0.04, f: 0.75 }, boss11: { m: 'float', b: 0.06, up: 0.05, arm: 0.2 }, boss12: { m: 'float', b: 0.05, up: 0.08, arm: 0.3 },
   boss13: { m: 'walk', leg: 0.55, arm: 0.35, roll: 0.09, b: 0.06, f: 0.8 }, boss14: { m: 'walk', leg: 0.6, arm: 0.4, roll: 0.08, b: 0.05, f: 0.75, tail: 1 }, boss15: { m: 'float', b: 0.05, up: 0.06, arm: 0.2 }, boss16: { m: 'float', b: 0.06, up: 0.08, arm: 0.3 },
@@ -34,4 +37,6 @@ export function foe(C, k, v, o) {
   const w = k === 'bat' ? S(t * 15 + v.id) * 0.75 : S(t * 4) * 0.2; joint(C, 10, B, 0, 0, w); joint(C, 11, B, 0, 0, -w); joint(C, 12, R, 0, t * 1.5, 0);
 }
 export function prop(C, k, x, y, z, rx, ry, rz, s, o) { if (C.put(k, o) < 0) return; const R = root(x, y, z, rx, ry, rz, s, s, s); C.bone(1, R); C.bone(0, R); }
+// 탑의 진화 장식. 띠와 수정이 천천히 돈다
+export function towerEvo(C, k, x, y, z, s, t, o) { if (C.put(k, o) < 0) return; const R = root(x, y, z, 0, 0, 0, s, s, s); C.bone(1, R); C.bone(0, R); C.pv = EVP; joint(C, 12, R, 0, t * 0.7, 0, 0, S(t * 1.6) * 0.05, 0); }
 export const clamp = cl;

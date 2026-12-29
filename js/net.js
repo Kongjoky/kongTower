@@ -2,7 +2,7 @@
 import { _t } from './i18n.js';
 import { mask, guard } from './chat.js';
 // 같은 서버를 쓰는 다른 게임의 자료는 읽지도 쓰지도 않습니다.
-export const NETV = 8; // 규칙이나 주고받는 말이 바뀌면 올린다. 다르면 같은 방에 못 들어간다
+export const NETV = 9; // 규칙이나 주고받는 말이 바뀌면 올린다. 다르면 같은 방에 못 들어간다
 const CFG = { apiKey: 'AIzaSyDFsnHX4B9OQ_sKTJHX1M2iKPt48dRlw4Y', authDomain: 'kongkong-party.firebaseapp.com', databaseURL: 'https://kongkong-party-default-rtdb.asia-southeast1.firebasedatabase.app', projectId: 'kongkong-party', appId: '1:928678207797:web:9cb4192ba973fe6c88ac7c' };
 const SLOTS = 24, OLD = 3 * 36e5, KEY = 'kong-room';
 const slot = i => 'rooms/KT-P' + String(i).padStart(2, '0'), path = c => 'rooms/KT-R-' + c;
@@ -86,7 +86,7 @@ export class Net {
   get known() { try { return !!this.uid || Object.keys(localStorage).some(k => k.startsWith('firebase:authUser:') && k.endsWith(':' + this.name)); } catch { return !!this.uid; } }
   // 방과 익명 번호를 서버에서 지운다. 다음에 들어가면 새 번호를 받는다
   // ── 끝없는 밤 순위 ── 서버에는 숫자 하나만 둔다: 웨이브 x 400 + 낱말 별명의 번호. 직접 쓴 아이디는 올리지 않는다
-  async night(wave, n) { await this.open(); const p = 'stats/kt-night'; if (wave > 0) { const v = Math.min(249, wave) * 400 + idx(n?.[0]) * 20 + idx(n?.[1]); await late(this.F.set(this.ref(p + '/' + this.uid), v), 9000, 'slow').catch(e => console.warn('night', e.message)); } const L = Object.entries(await this.read(p) || {}).filter(([, v]) => Number.isInteger(v) && v >= 400 && v < 1e5).sort((a, b) => Math.floor(b[1] / 400) - Math.floor(a[1] / 400)).map(([u, v], i) => ({ no: i + 1, me: u === this.uid, w: Math.floor(v / 400), n: [Math.floor(v % 400 / 20), v % 20] })); return { top: L.slice(0, 3), mine: L.find(q => q.me) || null }; }
-  async nightOff() { await this.open(); await this.F.remove(this.ref('stats/kt-night/' + this.uid)); }
-  async erase() { await this.open(); await this.F.remove(this.ref('stats/kt-night/' + this.uid)).catch(() => {}); await this.leave(); await this.sweep(); const u = this.auth.currentUser; try { await late(u.delete(), 9000, 'slow'); } catch (e) { console.warn('erase', e.message); await this.auth.signOut(); } this.close(); this.ready = null; this.uid = null; }
+  async night(wave, n, rush) { await this.open(); const p = rush ? 'stats/kt-rush' : 'stats/kt-night'; if (wave > 0) { const v = Math.min(249, wave) * 400 + idx(n?.[0]) * 20 + idx(n?.[1]); await late(this.F.set(this.ref(p + '/' + this.uid), v), 9000, 'slow').catch(e => console.warn('night', e.message)); } const L = Object.entries(await this.read(p) || {}).filter(([, v]) => Number.isInteger(v) && v >= 400 && v < 1e5).sort((a, b) => Math.floor(b[1] / 400) - Math.floor(a[1] / 400)).map(([u, v], i) => ({ no: i + 1, me: u === this.uid, w: Math.floor(v / 400), n: [Math.floor(v % 400 / 20), v % 20] })); return { top: L.slice(0, 3), mine: L.find(q => q.me) || null }; }
+  async nightOff() { await this.open(); for (const k of ['kt-night', 'kt-rush']) await this.F.remove(this.ref(`stats/${k}/` + this.uid)); }
+  async erase() { await this.open(); await this.nightOff().catch(() => {}); await this.leave(); await this.sweep(); const u = this.auth.currentUser; try { await late(u.delete(), 9000, 'slow'); } catch (e) { console.warn('erase', e.message); await this.auth.signOut(); } this.close(); this.ready = null; this.uid = null; }
 }

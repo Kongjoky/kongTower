@@ -2,10 +2,10 @@
 import { _t } from './i18n.js';
 import { heroLv, data, save, run, look, level, allStars, STARS_MAX, dust, daily, who, title, titleOk, featNow, meConf, gearOn } from './save.js';
 import { SLOTS, cleanLook, levelAt, lockOf, ownKey, PK2LV } from './look.js';
-import { ABILS, PERKS, ULTS, TRAIN, TITLES, trainPrice, trainVal, ME_LV, ME_LVMAX, HERO_KEYS, HEROES, EPISODES, ENDLESS, epLabel, thumb } from './data.js';
+import { ABILS, PERKS, ULTS, TRAIN, TITLES, trainPrice, trainVal, ME_LV, ME_LVMAX, HERO_KEYS, HEROES, EPISODES, WEATHER, epLabel, thumb } from './data.js';
 import { GEAR, RACES, SETN, SETS, STATS, TRAITS, forSale, gearSum } from './shop.js'; import { hexa, hexOf, over, saleBar } from './forge.js'; import { clock, left, paid, price, priceOf, tag } from './sale.js';
 import { NICK, nickName, tidyId } from './net.js'; import { mask, guard } from './chat.js';
-import * as snd from './audio.js'; import { $, icon, I3, EL_ICON } from './ui.js';
+import * as snd from './audio.js'; import { $, icon, I3, EL_ICON, endOf, isEnd, lookLv, wxNow, WX } from './ui.js';
 const rnd = n => Math.floor(Math.random() * n), TABS = [['body', _t('몸'), 'spirit'], ['hair', _t('머리'), 'twin'], ['wear', _t('옷'), 'shirt'], ['deco', _t('장식'), 'crown'], ['gear', _t('장비'), 'sword'], ['power', _t('능력'), 'bolt']], MTABS = [...TABS.slice(0, 4), ['trait', _t('성격'), 'heart']], PERK_I = ['heart', 'bolt', 'leaf', 'flag', 'coin', 'sword', 'target', 'up', 'gift', 'meteor', 'snow', 'twin'];
 const TI_I = { lv: 'crown', star: 'star', merge: 'merge', fuse: 'twin', boss: 'crown', kill: 'sword', daily: 'flag', night: 'meteor' };
 const why = q => (q.lv ? _t`Lv.${q.lv}이 되면 열려요` : q.star ? _t`별 ${q.star}개를 모으면 열려요` : _t`별가루 ${q.cost}개로 배워요`);
@@ -21,14 +21,14 @@ export class Home {
   dress() { const v = this.G.view; v.dress(0, look(), gearOn()); v.shoot(0); }
   get who() { return who(); }
   html() {
-    const l = level(), a = levelAt(l), b = levelAt(l + 1), r = run.get(), p = this.U.pick, end = p === 'endless', E = end ? ENDLESS : EPISODES[p] || EPISODES[0], d = daily();
+    const l = level(), a = levelAt(l), b = levelAt(l + 1), r = run.get(), p = this.U.pick, end = isEnd(p), E = end ? endOf(p) : EPISODES[p] || EPISODES[0], d = daily(), wx = wxNow();
     return _t`<div class="hbar"><button class="idc" data-h="prof" aria-label="내 정보 보기"><img alt="" src="${this.G.view.heroIcon('me', 1, 1)}"><span><b class="nk"></b><small><em>Lv.${l}</em><i><u style="width:${Math.min(100, (data.earned - a) / (b - a) * 100)}%"></u></i></small></span>${icon('right')}</button><span class="hnum" aria-label="모은 별">${I3('star', '')}${allStars()}</span><span class="hnum" aria-label="별가루">${I3('dust', '')}${dust()}</span></div>
-<div class="hside l"><button data-h="book">${I3('book', '')}<b>도감</b></button><button data-h="set">${I3('gear', '')}<b>설정</b></button></div>
+<div class="hside l"><button data-h="book">${I3('book', '')}<b>도감</b></button><button data-h="set">${I3('gear', '')}<b>설정</b></button><button data-h="sky" class="wxb" style="--c:${WEATHER[wx].color}"><img alt="" src="${WX(wx)}"><b>${WEATHER[wx].name}</b></button></div>
 <div class="hside r"><button data-h="daily">${I3('cal', '')}<b>오늘의 도전</b>${d.ok ? '' : '<em>!</em>'}</button><button data-h="night" class="${this.U.open_('endless') ? '' : 'lock'}">${I3('meteor', '')}<b>끝없는 밤</b></button></div>
 <canvas id="mecv" aria-label="내 캐릭터"></canvas><div id="mesay" hidden></div>
-<div class="hbot">${left() ? _t`<button class="salebar" data-h="sale">${I3('gift', '')}<span>깜짝 할인! 모든 아이템 별가루 ${price()}개</span><b data-left>${clock()}</b></button>` : ''}<button class="btn violet deco ${data.me.on ? '' : 'ready'}" data-h="maker">${I3('shirt', '')}<b>꾸미기</b></button><button class="btn big go sheen" data-h="${r ? 'resume' : 'play'}"><b>${r ? _t('이어하기') : _t('출전')}</b><small>${r ? (r.endless ? ENDLESS : EPISODES[r.v === 2 ? r.stage : 0]).name + _t` 웨이브 ${r.wave}` : end ? E.name : `${epLabel(p)} ${E.name}`}</small></button></div>`;
+<div class="hbot">${left() ? _t`<button class="salebar" data-h="sale">${I3('gift', '')}<span>깜짝 할인! 모든 아이템 별가루 ${price()}개</span><b data-left>${clock()}</b></button>` : ''}<button class="btn violet deco ${data.me.on ? '' : 'ready'}" data-h="maker">${I3('shirt', '')}<b>꾸미기</b></button><button class="btn big go sheen" data-h="${r ? 'resume' : 'play'}"><b>${r ? _t('이어하기') : _t('출전')}</b><small>${r ? (r.endless ? endOf(r.rush && 'rush') : EPISODES[r.v === 2 ? r.stage : 0]).name + _t` 웨이브 ${r.wave}` : end ? E.name : `${epLabel(p)} ${E.name}`}</small></button></div>`;
   }
-  bind(b) { b.querySelector('.nk').textContent = nickName(this.G.F.nick); this.cv = $('#mecv'); this.place(); this.cv.onclick = () => { snd.unlock(); snd.play('summon'); this.cheer = 1.4; this.prof(); }; if (this.U.lastTab !== 'home') this.say(); }
+  bind(b) { b.querySelector('.nk').textContent = nickName(this.G.F.nick); this.cv = $('#mecv'); this.place(); this.cv.onclick = () => { snd.unlock(); snd.play('summon'); this.cheer = 1.4; this.prof(); }; if (this.U.lastTab !== 'home') this.say(); this.wxH = Math.floor(Date.now() / 36e5); }
   say() { const s = $('#mesay'); if (!s) return; s.textContent = SAY[rnd(SAY.length)]; s.hidden = false; clearTimeout(this.st); this.st = setTimeout(() => { s.hidden = true; }, 2600); }
   // 배경 그림의 받침대 위에 캐릭터를 맞춘다 (그림은 1080x1920, 받침대는 가운데 위에서 69%)
   place() {
@@ -41,17 +41,21 @@ export class Home {
   }
   night() {
     if (!this.U.open_('endless')) { snd.play('fail'); return this.U.toast(_t('2장을 깨면 열려요')); } snd.play('tap');
-    this.U.modal(_t`<h2>끝없는 밤</h2><div class="dayc" style="background-image:url(img/t8.webp)"><b>최고 기록 웨이브 ${data.best}</b><img alt="" src="${this.G.view.foeIcon('boss6')}"></div><h3 class="t3h">${I3('crown', '')}${_t('지금 1, 2, 3등')}</h3><div class="top3"><div class="none">순위를 불러오고 있어요</div></div><div class="t3me"></div><button class="btn big sheen go" data-a="go"><b>출전</b></button><button class="btn plain" data-a="x">닫기</button>`, m => { this.rank(m); this.U.click(m, a => { this.U.modal(); if (a === 'go') this.G.start('endless'); }); });
+    let q = isEnd(this.U.pick) ? this.U.pick : 'endless'; const v = this.G.view;
+    this.U.modal(_t`<h2>끝없는 밤</h2><div class="seg nseg"><button data-q="endless">${_t('끝없는 밤')}</button><button data-q="rush">${_t('보스 러시')}</button></div><div class="dayc" style="background-image:url(img/t8.webp)"><b></b><img alt="" src=""></div><p class="nq"></p><h3 class="t3h">${I3('crown', '')}${_t('지금 1, 2, 3등')}</h3><div class="top3"></div><div class="t3me"></div><button class="btn big sheen go" data-a="go"><b>출전</b></button><button class="btn plain" data-a="x">닫기</button>`, m => {
+      const show = () => { const r = q === 'rush'; m.querySelectorAll('[data-q]').forEach(b => b.classList.toggle('on', b.dataset.q === q)); m.querySelector('.dayc b').textContent = _t`최고 기록 웨이브 ${r ? data.bestR : data.best}`; m.querySelector('.dayc img').src = v.foeIcon(r ? 'boss14' : 'boss6'); m.querySelector('.nq').textContent = r ? _t('웨이브마다 두목만 나와요.') : _t('열 웨이브마다 두목이 바뀌어요.'); this.rank(m, r); };
+      m.querySelectorAll('[data-q]').forEach(b => { b.onclick = () => { if (q === b.dataset.q) return; snd.unlock(); snd.play('tap'); q = b.dataset.q; show(); }; }); show(); this.U.click(m, a => { this.U.modal(); if (a === 'go') this.G.start(q); });
+    });
   }
   // 끝없는 밤 상위 세 명. 내 기록은 '올리기'를 누른 사람 것만 올린다
-  async rank(m) {
-    const F = this.G.F, box = m.querySelector('.top3'), foot = m.querySelector('.t3me'), on = data.opt.rank; let r = null; try { r = await F.net.night(on ? data.best : 0, F.nick); } catch (e) { console.warn('rank', e.message); } finally { if (this.U.tab !== 'duo') F.net.close(); }
-    if (!box.isConnected) return; if (!r) { box.innerHTML = _t`<div class="none">지금은 순위를 볼 수 없어요. 인터넷을 확인해 주세요.</div>`; return; }
+  async rank(m, rush) {
+    const F = this.G.F, box = m.querySelector('.top3'), foot = m.querySelector('.t3me'), on = data.opt.rank, best = rush ? data.bestR : data.best; let r = null; box.innerHTML = _t`<div class="none">순위를 불러오고 있어요</div>`; foot.innerHTML = ''; const id = this.rk = (this.rk || 0) + 1; try { r = await F.net.night(on ? best : 0, F.nick, rush); } catch (e) { console.warn('rank', e.message); } finally { if (this.U.tab !== 'duo') F.net.close(); }
+    if (!box.isConnected || id !== this.rk) return; if (!r) { box.innerHTML = _t`<div class="none">지금은 순위를 볼 수 없어요. 인터넷을 확인해 주세요.</div>`; return; }
     const line = q => `<div class="${q.me ? 'me' : ''}"><i>${q.no}</i><b>${q.me ? nickName(F.nick) : nickName(q.n)}</b><span>${_t`웨이브 ${q.w}`}</span></div>`; box.innerHTML = r.top.length ? r.top.map(line).join('') : _t`<div class="none">아직 기록이 없어요. 첫 번째 주인공이 되어 보세요!</div>`;
-    if (r.mine && r.mine.no > 3) foot.innerHTML = `<div class="top3">${line(r.mine)}</div>`; else if (!on && data.best) { foot.innerHTML = _t`<button class="btn blue" data-up1><b>내 기록 올리기</b></button><p class="note">웨이브 숫자와 낱말 별명만 올라가요. 직접 쓴 아이디는 올라가지 않아요.</p>`; foot.querySelector('[data-up1]').onclick = () => { data.opt.rank = true; save(); snd.play('merge', 3); foot.innerHTML = ''; this.rank(m); }; } else if (on) { foot.innerHTML = _t`<button class="lnk" data-dn1>내 기록 내리기</button>`; foot.querySelector('[data-dn1]').onclick = async () => { data.opt.rank = false; save(); snd.play('tap'); foot.innerHTML = ''; try { await F.net.nightOff(); } catch { /* 다음에 다시 */ } this.rank(m); }; }
+    if (r.mine && r.mine.no > 3) foot.innerHTML = `<div class="top3">${line(r.mine)}</div>`; else if (!on && best) { foot.innerHTML = _t`<button class="btn blue" data-up1><b>내 기록 올리기</b></button><p class="note">웨이브 숫자와 낱말 별명만 올라가요. 직접 쓴 아이디는 올라가지 않아요.</p>`; foot.querySelector('[data-up1]').onclick = () => { data.opt.rank = true; save(); snd.play('merge', 3); foot.innerHTML = ''; this.rank(m, rush); }; } else if (on) { foot.innerHTML = _t`<button class="lnk" data-dn1>내 기록 내리기</button>`; foot.querySelector('[data-dn1]').onclick = async () => { data.opt.rank = false; save(); snd.play('tap'); foot.innerHTML = ''; try { await F.net.nightOff(); } catch { /* 다음에 다시 */ } this.rank(m, rush); }; }
   }
   click(k) {
-    if (k === 'id') this.askId(); else if (k === 'prof') this.prof(); else if (k === 'train') this.prof('train'); else if (k === 'maker') this.maker(); else if (k === 'sale') this.maker('gear'); else if (k === 'daily') this.daily(); else if (k === 'night') this.night(); else if (k === 'resume') this.G.resume(); else { snd.play('tap'); this.U.tab = k === 'play' ? 'go' : k; this.U.home(); }
+    if (k === 'id') this.askId(); else if (k === 'prof') this.prof(); else if (k === 'train') this.prof('train'); else if (k === 'maker') this.maker(); else if (k === 'sale') this.maker('gear'); else if (k === 'daily') this.daily(); else if (k === 'night') this.night(); else if (k === 'sky') this.U.sky(); else if (k === 'resume') this.G.resume(); else { snd.play('tap'); this.U.tab = k === 'play' ? 'go' : k; this.U.home(); }
   }
 
   // ── 아이디 ──
@@ -145,8 +149,8 @@ ${next.length ? _t`<h3>레벨이 오르면</h3><div class="nx">${next.map(q => `
   spin(c) { let p = null; c.addEventListener('pointerdown', e => { p = [e.pointerId, e.clientX, this.yaw]; try { c.setPointerCapture(e.pointerId); } catch { /* 자동 입력 */ } }); c.addEventListener('pointermove', e => { if (p?.[0] === e.pointerId) this.yaw = p[2] + (e.clientX - p[1]) * 0.012; }); const up = () => { p = null; }; c.addEventListener('pointerup', up); c.addEventListener('pointercancel', up); }
   // 내 뒤에 선 다섯 친구. 직접 만든 친구를 세웠으면 그 친구가 선다. 가끔 한 명씩 콩 뛰며 좋아한다
   crew(dt) {
-    const P = this.asp > 1.15 ? SPOTW : SPOT; this.pals ||= HERO_KEYS.map((k, i) => ({ k, t: i * 1.7, bl: 1 + i, hop: 0 })); this.hopT = (this.hopT ?? 2.5) - dt; if (this.hopT < 0) { this.hopT = 2.2 + Math.random() * 2.5; this.pals[rnd(this.pals.length)].hop = 1; } if (this.cheer > 1.3) this.pals.forEach((q, i) => { q.hop = Math.max(q.hop, 1 + i * 0.12); });
-    return this.pals.map((q, i) => { const [x, y0, z] = P[i], lv = heroLv(q.k), top = i === 4, mk = top && data.team[q.k] != null, y = mk ? y0 - 0.2 : y0; q.t += dt; q.hop = Math.max(0, q.hop - dt * 1.25); q.bl -= dt; if (q.bl < -0.13) q.bl = 1.5 + Math.random() * 3; const h = Math.min(1, q.hop), u = h > 0 && h < 1 ? Math.abs(Math.sin(h * 6.283)) : 0; return { k: q.k, form: lv < 10 ? 1 : lv < 25 ? 2 : 3, x, y, z, s: mk ? 0.78 : top ? 0.86 : 0.96, yaw: -x * 0.3, t: q.t, lift: u * (top ? 0.05 : 0.12), cheer: Math.min(1, h * 1.8), ex: h > 0.1 ? 3 : q.bl < 0 ? 1 : 0 }; });
+    const P = this.asp > 1.15 ? SPOTW : SPOT; this.pals ||= data.tm.slice(0, 5).map((k, i) => ({ k, t: i * 1.7, bl: 1 + i, hop: 0 })); this.hopT = (this.hopT ?? 2.5) - dt; if (this.hopT < 0) { this.hopT = 2.2 + Math.random() * 2.5; this.pals[rnd(this.pals.length)].hop = 1; } if (this.cheer > 1.3) this.pals.forEach((q, i) => { q.hop = Math.max(q.hop, 1 + i * 0.12); });
+    return this.pals.map((q, i) => { const [x, y0, z] = P[i], lv = heroLv(q.k), top = i === 4, mk = top && data.team[q.k] != null, y = mk ? y0 - 0.2 : y0; q.t += dt; q.hop = Math.max(0, q.hop - dt * 1.25); q.bl -= dt; if (q.bl < -0.13) q.bl = 1.5 + Math.random() * 3; const h = Math.min(1, q.hop), u = h > 0 && h < 1 ? Math.abs(Math.sin(h * 6.283)) : 0; return { k: q.k, form: [1, 1, 2, 3, 3][lookLv(lv) - 1], ev: lookLv(lv), x, y, z, s: mk ? 0.78 : top ? 0.86 : 0.96, yaw: -x * 0.3, t: q.t, lift: u * (top ? 0.05 : 0.12), cheer: Math.min(1, h * 1.8), ex: h > 0.1 ? 3 : q.bl < 0 ? 1 : 0 }; });
   }
   // 매 순간: 숨 쉬는 내 캐릭터를 그린다
   frame(dt) {

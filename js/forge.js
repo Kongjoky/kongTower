@@ -3,7 +3,7 @@ import { _t } from './i18n.js';
 import { data, save, dust, relicLv, relicMax, uname } from './save.js';
 import { ABILS, ALL_KEYS, HEROES, HARD_KEYS, ME_LV, ME_LVMAX, RELICS, TRAIN, ULTS } from './data.js';
 import { cleanLook, lockOf, SLOTS } from './look.js';
-import { CASH, forSale, gearSum, MADE_COST, MADE_MAX, RACES, RELIC_SLOT_CASH, TOWERS, TRAITS } from './shop.js';
+import { CASH, forSale, gearSum, MADE_COST, MADE_MAX, RACES, RELIC_SLOT_CASH, TOWER_MAX, TOWERS, TRAITS } from './shop.js';
 import { clock, left, paid, price, priceOf, tag } from './sale.js'; import * as snd from './audio.js'; import { icon, I3 } from './ui.js';
 // 할인하는 동안 가게 위에 붙는 띠, 사는 사이에 할인이 끝났을 때
 export const saleBar = () => (left() ? _t`<div class="salebar">${I3('gift', '')}<span>깜짝 할인! 모든 아이템 별가루 ${price()}개</span><b data-left>${clock()}</b></div>` : ''), over = U => { snd.play('fail'); U.modal(); U.toast(_t('할인이 끝났어요. 값을 다시 확인해 주세요.'), 2600); };
@@ -29,8 +29,10 @@ export class Forge {
     const v = this.G.view, n = data.mk.length, cost = n < data.mkn ? 0 : MADE_COST[n], at = i => ALL_KEYS.find(k => data.team[k] === i);
     return _t`<p class="note">나만의 친구를 만들어 원래 친구 자리에 세워요. 그 자리의 공격과 레벨을 그대로 물려받아요.</p><h3 class="sec">우리 팀</h3><div class="team">${ALL_KEYS.map(k => `<button data-slot="${k}" style="--c:${HEROES[k].dark}"><img alt="" src="${v.heroIcon(k, 3)}"><b>${uname(k)}</b><small>${HEROES[k].el}${HARD_KEYS.includes(k) ? '' : ''}</small></button>`).join('')}</div><p class="note">자리를 누르면 누구를 세울지 고를 수 있어요.</p><div class="head"><h3>내가 만든 친구</h3><span class="dust">${n}/${MADE_MAX}</span></div>${data.mk.map((q, i) => { const k = at(i), T = TRAITS[q.t]; return _t`<div class="card" style="--c:#c05ad8"><img class="p" alt="" src="${this.pic(i)[0]}"><div><b>${q.n || _t('새 친구')}</b><p>${T.name}: ${T.desc}<br>${k ? _t`${HEROES[k].name} 자리에 있어요` : _t('아직 쉬고 있어요')}</p></div><button class="btn violet" data-edit="${i}"><b>고치기</b></button></div>`; }).join('')}${n < MADE_MAX ? _t`<button class="btn big ${dust() < cost ? 'off' : 'sheen'}" data-make><b>새 친구 만들기</b><small>${cost ? I3('dust', '') + cost : _t('무료')}</small></button>` : _t('<p class="note">다섯까지 만들 수 있어요. 마음에 안 드는 친구는 고쳐 보세요.</p>')}`;
   }
+  // 탑: 다섯까지 골라 세운다. 첫째는 별등대 자리, 나머지는 작은 탑
   towers() {
-    return _t`<p class="note">별등대 자리에 세우는 특별한 탑이에요. 아주 비싸지만 한 번 사면 계속 써요. 겨루기에서는 쓰지 않아요.</p>${saleBar()}<div class="tws">${TOWERS.filter(forSale).sort((a, b) => a.cost - b.cost).map(T => { const i = TOWERS.indexOf(T), own = !i || data.me.own['tw' + i], on = data.tw === i; return `<button data-tw="${i}" class="${on ? 'on' : ''} ${own ? '' : 'buy'}">${i ? `<img alt="" src="img/i_tw${i}.webp">` : `<i>${I3('star', '')}</i>`}<span><b>${T.name}</b>${T.desc}</span><em>${on ? _t('세움') : own ? _t('세우기') : I3('dust', '') + tag(T.cost)}</em></button>`; }).join('')}</div>`;
+    const L = data.tws;
+    return _t`<div class="tslots">${Array.from({ length: TOWER_MAX }, (_, i) => { const k = L[i]; return `<button data-ts="${i}" class="${k ? '' : 'none'} ${i ? '' : 'big'}" ${k ? '' : 'disabled'} style="--c:${k ? TOWERS[k].color : '#5a4aa0'}">${k ? `<img alt="${TOWERS[k].name}" src="img/i_tw${k}.webp">` : i ? '<i>+</i>' : I3('star', '')}<small>${i ? _t('작은 탑') : _t('별등대')}</small></button>`; }).join('')}</div><p class="note">탑을 다섯까지 세워요. 첫 탑은 별등대 자리에서 온 힘을 내고, 작은 탑은 길가에서 30%의 힘을 내요. 위의 작은 탑을 누르면 별등대 자리로 옮겨요.</p><p class="note">판에서 탑을 누르면 금화로 별 다섯까지 올려요. 작은 탑은 끌어서 옮겨요. 겨루기에서는 쓰지 않아요.</p>${saleBar()}<div class="tws">${TOWERS.filter(T => T !== TOWERS[0] && forSale(T)).sort((a, b) => a.cost - b.cost).map(T => { const i = TOWERS.indexOf(T), own = data.me.own['tw' + i], at = L.indexOf(i); return `<button data-tw="${i}" class="${at >= 0 ? 'on' : ''} ${own ? '' : 'buy'}"><img alt="" src="img/i_tw${i}.webp"><span><b>${T.name}</b>${T.desc}</span><em>${at >= 0 ? _t('내리기') : own ? _t('세우기') : I3('dust', '') + tag(T.cost)}</em></button>`; }).join('')}</div>`;
   }
   relics() {
     const M = relicMax();
@@ -52,7 +54,8 @@ export class Forge {
   }
   click(d) {
     if (d.sub) { this.U.sub = d.sub; snd.play('tap'); return this.U.home(); } if (d.slot) return this.slot(d.slot); if ('make' in d) return this.create(); if (d.edit) return this.G.H.maker('body', +d.edit);
-    if (d.tw != null) { const i = +d.tw, T = TOWERS[i], set = () => { data.tw = i; save(); this.U.home(true); }; if (!i || data.me.own['tw' + i]) { set(); return snd.play('train'); } return this.buy(T.name, T.cost, `img/i_tw${i}.webp`, T.desc, 'tw' + i, set); }
+    if (d.ts != null) { const L = data.tws, i = +d.ts; if (!i || !L[i]) return snd.play('tap'); [L[0], L[i]] = [L[i], L[0]]; save(); snd.play('train'); return this.U.home(true); }
+    if (d.tw != null) { const i = +d.tw, T = TOWERS[i], L = data.tws, at = L.indexOf(i), set = () => { if (L.length < TOWER_MAX) L.push(i); else this.U.toast(_t('탑은 다섯까지 세워요. 하나를 내리고 세워 주세요.'), 2400); save(); this.U.home(true); }; if (at >= 0) { L.splice(at, 1); save(); snd.play('tap'); return this.U.home(true); } if (data.me.own['tw' + i]) { snd.play(L.length < TOWER_MAX ? 'train' : 'fail'); return set(); } return this.buy(T.name, T.cost, `img/i_tw${i}.webp`, T.desc, 'tw' + i, set); }
   }
 }
 export { icon };

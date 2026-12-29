@@ -3,9 +3,12 @@ import { _t } from './i18n.js';
 export { CHAPTERS, EPISODES, MODS, epLabel } from './episodes.js';
 // 장의 작은 그림. t8은 끝없는 밤이 쓴다
 export const thumb = c => `img/t${c < 8 ? c : c + 1}.webp`;
-export const mapNo = i => (i === 'endless' ? 60 : i < 60 ? i : i + 1); // 맵 그림 번호. e60은 끝없는 밤이 쓴다
+export const mapNo = i => (i === 'endless' || i === 'rush' ? 60 : i < 60 ? i : i + 1); // 맵 그림 번호. e60은 끝없는 밤이 쓴다
 export const COLS = 7, ROWS = 10; // 기본 맵 크기. 7장부터는 편마다 cols, rows가 따로 있다
-export const HERO_KEYS = ['kong', 'ria', 'jumi', 'kaun', 'rua'], HARD_KEYS = ['geon', 'mira', 'soon'], ALL_KEYS = [...HERO_KEYS, ...HARD_KEYS]; // 건, 미라, 순은 어려움에서만 온다
+export const HERO_KEYS = ['kong', 'ria', 'jumi', 'kaun', 'rua'], HARD_KEYS = ['geon', 'mira', 'soon', 'ruri'], ALL_KEYS = [...HERO_KEYS, ...HARD_KEYS]; // HARD_KEYS는 나중에 온 친구들. 레벨을 따로 적어 두는 것만 다르다
+// 우리 팀: 아홉 친구를 세운 순서. 보통은 앞의 다섯(20장부터 여섯), 어려움은 앞의 여덟이 싸운다
+export const TEAM = { normal: 5, six: 6, hard: 8 }, teamSize = (diff, six) => (diff === 'hard' ? TEAM.hard : six ? TEAM.six : TEAM.normal);
+export const cleanTeam = a => { const L = [...new Set(Array.isArray(a) ? a.filter(k => ALL_KEYS.includes(k)) : [])]; return [...L, ...ALL_KEYS.filter(k => !L.includes(k))]; };
 
 export const HEROES = {
   kong: { name: _t('콩'), el: _t('숲'), role: _t('빠른 연사'), color: '#5fc13e', dark: '#2f7d2b',
@@ -38,24 +41,30 @@ export const HEROES = {
     specs: [
       { name: _t('번개 나비'), desc: _t('번개가 4번 더 튀고, 튈수록 약해지지 않아요.') },
       { name: _t('독 나비'), desc: _t('맞은 적이 5초 동안 최대 체력의 일부를 독으로 잃어요.') }] },
-  geon: { name: _t('건'), el: _t('땅'), role: _t('쿵 내려치기'), color: '#c98a4e', dark: '#7a4820', hard: true,
+  geon: { name: _t('건'), el: _t('땅'), role: _t('쿵 내려치기'), color: '#c98a4e', dark: '#7a4820',
     dmg: 21, rate: 0.62, range: 1.85, proj: 'quake', stun: 0.22,
     desc: _t('망치로 땅을 내려쳐 둘레의 적을 모두 때려요. 가끔 적이 비틀거리며 멈춰요.'),
     specs: [
       { name: _t('지진 망치'), desc: _t('땅울림이 30% 넓어지고, 적이 두 배 자주 멈춰요.') },
       { name: _t('바위 깨기'), desc: _t('가장 가까운 적은 3배 피해를 받아요. 단단한 껍데기도 무시해요.') }] },
-  mira: { name: _t('미라'), el: _t('달'), role: _t('뒤로 밀치기'), color: '#ff8ad0', dark: '#b03a80', hard: true,
+  mira: { name: _t('미라'), el: _t('달'), role: _t('뒤로 밀치기'), color: '#ff8ad0', dark: '#b03a80',
     dmg: 13, rate: 0.85, range: 2.4, proj: 'charm', speed: 7.5, push: 0.38,
     desc: _t('달빛 하트로 적을 왔던 길로 밀어내요. 등대 코앞까지 온 적도 되돌려 보냅니다.'),
     specs: [
       { name: _t('달빛 회오리'), desc: _t('하트가 터지며 둘레의 적까지 함께 밀어내요.') },
       { name: _t('졸린 자장가'), desc: _t('맞은 적이 3초 동안 피해를 20% 더 받고 25% 느려져요.') }] },
-  soon: { name: _t('순'), el: _t('바람'), role: _t('회오리 남기기'), color: '#4fd8c4', dark: '#17786f', hard: true,
+  soon: { name: _t('순'), el: _t('바람'), role: _t('회오리 남기기'), color: '#4fd8c4', dark: '#17786f',
     dmg: 8.5, rate: 0.5, range: 2.4, proj: 'whirl', speed: 7, zone: 0.72, life: 2.4,
     desc: _t('바람개비를 돌려 길 위에 회오리를 남겨요. 지나가는 적이 계속 아파하고, 날아다니는 적은 두 배로 아파해요.'),
     specs: [
       { name: _t('큰 회오리'), desc: _t('회오리가 45% 커지고 1초 더 오래 남아요.') },
       { name: _t('칼바람'), desc: _t('회오리가 두 배 빨리 때리고, 보호막을 한 번에 두 겹씩 벗겨요.') }] },
+  ruri: { name: _t('루리'), el: _t('물'), role: _t('물방울에 가두기'), color: '#4a9cff', dark: '#1f48b8',
+    dmg: 13, rate: 0.72, range: 2.35, proj: 'bubble', speed: 6.5, trap: 0.9,
+    desc: _t('물방울을 불어 적을 가둬요. 갇힌 적은 꼼짝 못 하다가 물방울이 터질 때 둘레와 함께 다쳐요. 비 오는 날에 더 세져요.'),
+    specs: [
+      { name: _t('왕물방울'), desc: _t('물방울이 커져서 곁에 있는 적까지 함께 가둬요.') },
+      { name: _t('물폭탄'), desc: _t('물방울이 터질 때 세 배 세게, 더 넓게 터져요.') }] },
   me: { name: _t('나'), el: _t('별'), role: _t('나만의 캐릭터'), color: '#8f7bff', dark: '#4a35b8', desc: _t('내가 꾸민 캐릭터예요. 처음부터 함께 싸우고, 웨이브가 지날수록 저절로 자라요.') },
 };
 // 내 캐릭터의 공격. k는 같은 속성의 친구: 약점과 속성 연계, 특훈을 그 친구처럼 받는다
@@ -72,6 +81,7 @@ export const ABILS = [
   { k: 'jumi', name: _t('눈보라'), desc: _t('둘레의 적을 한꺼번에 때리고 모두 느리게 해요.'), dmg: 10, rate: 0.7, range: 2.05, proj: 'nova', slow: 0.3 },
   { k: 'kaun', name: _t('꿰뚫는 빛'), desc: _t('빛이 한 줄로 뻗어 그 줄에 선 적을 모두 맞혀요.'), dmg: 17, rate: 0.62, range: 2.7, proj: 'pierce' },
   { k: 'soon', name: _t('회오리 심기'), desc: _t('길 위에 회오리를 남겨요. 지나가는 적이 계속 아파해요.'), dmg: 8.6, rate: 0.5, range: 2.5, proj: 'whirl', speed: 7, zone: 0.72, life: 2.4 },
+  { k: 'ruri', name: _t('물방울 불기'), desc: _t('적을 물방울에 가둬요. 터질 때 둘레까지 다쳐요.'), dmg: 13, rate: 0.72, range: 2.45, proj: 'bubble', speed: 6.5, trap: 0.8 },
 ];
 export const PERKS = [
   { name: _t('응원'), desc: _t('바로 옆 친구의 공격력이 20% 늘어요.') },
@@ -139,6 +149,8 @@ export const DUOS = {
   'geon+mira': { name: _t('달돌 콤비'), a: 'geon', b: 'mira', dmg: 420, rate: 0.9, range: 99, proj: 'star', stars: 3, stun: 0.5, desc: _t('맵 어디든 달돌을 떨어뜨리고 적을 잠깐 멈춰요.') },
   'ria+soon': { name: _t('불회오리 콤비'), a: 'ria', b: 'soon', dmg: 215, rate: 0.5, range: 3.0, proj: 'whirl', speed: 8, zone: 1.0, life: 3.2, desc: _t('불회오리가 길을 거슬러 올라가며 지나는 적을 모두 태워요.') },
   'jumi+soon': { name: _t('눈바람 콤비'), a: 'jumi', b: 'soon', dmg: 330, rate: 0.8, range: 2.6, proj: 'nova', slow: 0.5, push: 0.3, desc: _t('찬 바람을 휘몰아쳐 둘레의 적을 얼리고 뒤로 밀어내요.') },
+  'rua+ruri': { name: _t('감전 물방울 콤비'), a: 'rua', b: 'ruri', dmg: 330, rate: 1.0, range: 3.0, proj: 'duozap', chain: 7, desc: _t('젖은 적들 사이로 번개가 튀고, 맞은 적이 자주 굳어요.') },
+  'kaun+ruri': { name: _t('무지개 콤비'), a: 'kaun', b: 'ruri', dmg: 600, rate: 0.6, range: 3.2, proj: 'line', desc: _t('무지개가 한 줄로 뻗어 지나는 적을 모두 꿰뚫고 멈춰 세워요.') },
 };
 export const duoKey = (a, b) => [a, b].sort().join('+');
 
@@ -190,6 +202,10 @@ export const REACTS = {
   'ria+soon': { name: _t('불바람'), color: '#ffa04a', desc: _t('불이 바람을 타고 둘레의 적에게 옮겨붙어요.') },
   'jumi+soon': { name: _t('칼바람 눈'), color: '#c8fff4', desc: _t('눈송이가 휘날려 큰 피해를 받고 느려져요.') },
   'geon+soon': { name: _t('모래바람'), color: '#e8d08a', desc: _t('3초 동안 받는 피해가 20% 늘어요.') },
+  'rua+ruri': { name: _t('감전'), color: '#8ad0ff', desc: _t('젖은 적에게 번개가 흘러 큰 피해를 줘요.') },
+  'ria+ruri': { name: _t('뜨거운 김'), color: '#ffe0d0', desc: _t('3초 동안 받는 피해가 20% 늘어요.') },
+  'geon+ruri': { name: _t('진흙탕'), color: '#c89a6a', desc: _t('질퍽한 땅에 빠져 2초 동안 아주 느려져요.') },
+  'kong+ruri': { name: _t('쑥쑥 덩굴'), color: '#9cf07a', desc: _t('물 먹은 덩굴이 자라 잠깐 묶어요.') },
 };
 // 장의 두목을 이기면 얻는 유물. 세 개까지 지닌다. v는 1, 2, 3단계 값
 export const RELICS = [
@@ -226,6 +242,22 @@ export const ENDLESS = { name: _t('끝없는 밤'), theme: 'void', world: 6, bos
   types: ['jelly', 'runner', 'swarm', 'rock', 'ghost', 'bat', 'splitter', 'shaman'],
   paths: [[[3, -1], [3, 1], [6, 1], [6, 8], [0, 8], [0, 3], [4, 3], [4, 6], [2, 6]]], blocked: [[0, 0], [2, 9]] };
 
+// 보스 러시: 끝없는 밤의 다른 놀이. 웨이브마다 두목만 온다
+export const BOSSRUSH = { ...ENDLESS, name: _t('보스 러시'), rush: true, hp: 1.1, gr: 1.38, boss: 'boss14', chief: 'boss14' };
+// 날씨: 매시간 바뀐다. el은 그 속성의 공격, foe는 적의 빠르기, rng는 우리 사거리, gold는 적이 주는 금화
+export const WEATHER = [
+  { id: 'sun', name: _t('맑음'), color: '#ffb52a', el: { kaun: 1.15 }, desc: _t('빛 공격이 15% 세져요.') },
+  { id: 'rain', name: _t('비'), color: '#4a90e0', el: { ria: 0.7, ruri: 1.25, rua: 1.15 }, desc: _t('불 공격이 30% 약해져요. 물 공격은 25%, 번개 공격은 15% 세져요.') },
+  { id: 'snow', name: _t('함박눈'), color: '#7ac4f0', foe: 0.85, el: { jumi: 1.15 }, desc: _t('적이 15% 느려져요. 얼음 공격이 15% 세져요.') },
+  { id: 'night', name: _t('밤'), color: '#5a4ad0', foe: 1.15, el: { mira: 1.25 }, desc: _t('적이 15% 빨라져요. 달 공격이 25% 세져요.') },
+  { id: 'wind', name: _t('센바람'), color: '#2fb8a0', rng: 0.9, el: { soon: 1.25 }, desc: _t('모두의 사거리가 10% 짧아져요. 바람 공격이 25% 세져요.') },
+  { id: 'heat', name: _t('무더위'), color: '#f0602a', el: { ria: 1.2, geon: 1.1, jumi: 0.75 }, desc: _t('불 공격이 20%, 땅 공격이 10% 세져요. 얼음 공격은 25% 약해져요.') },
+  { id: 'bow', name: _t('무지개'), color: '#e060c0', gold: 1.2, el: { kong: 1.1 }, desc: _t('적이 금화를 20% 더 줘요. 숲 공격이 10% 세져요.') },
+];
+// 일곱 시간마다 일곱 날씨가 한 번씩, 섞인 순서로 온다. 누구에게나 같은 시각에 같은 날씨다
+const bag = b => { let s = Math.imul(b + 11, 2654435761) >>> 0; const L = WEATHER.map((_, i) => i); for (let i = L.length - 1; i > 0; i--) { s = (Math.imul(s, 1103515245) + 12345) >>> 0; const j = (s >>> 8) % (i + 1); [L[i], L[j]] = [L[j], L[i]]; } return L; };
+export function weatherAt(ms) { const h = Math.floor(ms / 36e5), n = WEATHER.length, b = Math.floor(h / n), L = bag(b); if (L[0] === bag(b - 1)[n - 1]) [L[0], L[1]] = [L[1], L[0]]; return L[h % n]; }
+
 export const RULES = {
   waves: 20, lives: 20, startGold: 110, cap: 10, campCap: 7, coopCap: 7, hardCap: 2, hardLuck: 0.12, coopHp: 1.7, gift: 30, offerMax: 20, sendCd: 6, campCard: 2, pairLuck: 0.2,
   summonBase: 20, summonStep: 2.5, sellRate: 0.5,
@@ -234,14 +266,14 @@ export const RULES = {
   baseHp: 34, growth: 1.30, late: 1.0,
   weak: 1.5, resist: 0.7,
   trainBase: 25, trainStep: 10, trainGain: 0.25,
-  trialCd: 50, trialHp: 13,
+  trialCd: 50, trialHp: 13, towerDmg: 0.15, rushHp: 14, rushMini: 8,
   skillKills: 28,
   cardWaves: [2, 5, 8, 11, 14, 17],
   metaGain: 0.05, metaSoft: 30, metaGain2: 0.02, metaMax: 60, // 30레벨부터는 별빛 레벨: 조금씩 오래 자란다
 };
 export const DIFFS = {
   normal: { name: _t('보통'), hp: 1, reward: 1 },
-  hard: { name: _t('어려움'), hp: 1.55, reward: 1.8 },
+  hard: { name: _t('어려움'), hp: 1.4, reward: 1.8 },
 };
 export const metaCost = l => 40 + 25 * l, metaUp = l => 1 + RULES.metaGain * Math.min(l, RULES.metaSoft) + RULES.metaGain2 * Math.max(0, l - RULES.metaSoft);
 
