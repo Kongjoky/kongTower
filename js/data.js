@@ -171,6 +171,10 @@ export const ENEMIES = {
   boss14: { name: _t('티라노 대장'), boss: true, hp: 1, spd: 0.46, size: 1.45, gold: 12, power: 'roar', desc: _t('크게 울부짖어 우리 동료 넷을 잠깐 굳게 하고 앞으로 달려요.') },
   boss15: { name: _t('호박 마술사'), boss: true, hp: 1, spd: 0.44, size: 1.35, gold: 12, power: 'trick', desc: _t('모자에서 적 셋을 꺼내고 보호막을 둘러요.') },
   boss16: { name: _t('블랙홀 임금'), boss: true, hp: 1.1, spd: 0.42, size: 1.5, gold: 12, power: 'hole', desc: _t('모두의 눈을 어둡게 하고, 꿈 구슬을 훔친 두목들의 힘을 돌아가며 써요.') },
+  boss17: { name: _t('곰인형 장군'), boss: true, hp: 1, spd: 0.45, size: 1.4, gold: 12, power: 'march', desc: _t('나팔을 불어 쌩쌩이 셋을 부르고, 모든 적을 2초 동안 빠르게 해요.') },
+  boss18: { name: _t('책벌레 박사'), boss: true, hp: 1, spd: 0.44, size: 1.35, gold: 12, power: 'spell', desc: _t('어려운 주문을 외워 우리 동료 셋의 눈을 가리고, 둘의 공격을 느리게 해요.') },
+  boss19: { name: _t('여왕벌'), boss: true, hp: 1, spd: 0.46, size: 1.35, gold: 12, power: 'buzz', desc: _t('날쌩이 셋을 부르고, 끈적한 꿀로 우리 동료 둘을 느리게 해요.') },
+  boss20: { name: _t('먹구름 대왕'), boss: true, hp: 1.12, spd: 0.42, size: 1.5, gold: 12, power: 'storm', desc: _t('천둥으로 우리 동료 셋을 굳게 하고, 새 두목들의 힘을 돌아가며 써요.') },
 };
 // 한 적을 짝이 되는 두 친구가 이어서 때리면 터지는 속성 연계. 콤비가 되는 짝과 같다
 export const REACTS = {
@@ -205,6 +209,10 @@ export const RELICS = [
   { name: _t('공룡 알'), v: [8, 12, 16], desc: v => _t`적이 주는 금화가 ${v}% 늘어요.` },
   { name: _t('풍선 다발'), v: [2, 3, 4], desc: v => _t`목숨이 ${v} 늘어요.` },
   { name: _t('은하수 나침반'), v: [8, 12, 16], desc: v => _t`필살기가 ${v}% 빨리 차요.` },
+  { name: _t('곰돌이 단추'), v: [5, 8, 11], desc: v => _t`합칠 때 ${v}% 확률로 별이 하나 더 붙어요.` },
+  { name: _t('마법 책갈피'), v: [15, 25, 35], desc: v => _t`정령을 ${v}% 빨리 다시 불러요.` },
+  { name: _t('꿀단지'), v: [12, 18, 24], desc: v => _t`웨이브마다 금화를 ${v} 더 받아요.` },
+  { name: _t('무지개 왕관'), v: [4, 6, 9], desc: v => _t`모두의 공격력과 공격 속도가 ${v}% 늘어요.` },
 ];
 export const RELIC_MAX = 3;
 // 오늘의 임무 후보

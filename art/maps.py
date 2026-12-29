@@ -1,5 +1,6 @@
-import sys,time,os;from themes import *
+import sys,time,os;from themes2 import *
 from PIL import Image
+from themes import TH
 L=json.load(open('eps.json'))
 for E in L:
     out=f"/home/claude/kongtower/img/e{E['id']+1}.webp";n=E['id']%5
