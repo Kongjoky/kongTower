@@ -18,22 +18,24 @@ function geometry(buf, m, at) {
 let more = null;
 const lum = c => { const n = parseInt(c.slice(1), 16); return [n >> 16, n >> 8 & 255, n & 255]; };
 // list: 부품 이름, pal: { 1 살, 2 머리, 3 옷 첫째, 4 옷 둘째 } 색
-export function assemble(name, list, pal) {
+// cap: 투구를 쓰면 머리카락 윗부분을 투구 안으로 눌러 넣는다
+export function assemble(name, list, pal, cap) {
   const L = list.filter(k => more.parts[k]).map(k => more.parts[k]), n = L.reduce((a, m) => a + m.n, 0), t = L.reduce((a, m) => a + m.t, 0), S = Math.max(...L.map(m => m.s)), base = more.parts.base, f = base.f, col = [null, ...[1, 2, 3, 4].map(i => lum(pal[i] || '#ffffff'))];
   const nf = f.n, size = n * 6 + n * 2 + n * 3 + n * 4 + n * 2 + n + (n & 1 ? 0 : 0), idx = size + (size & 1), fo = idx + t * 6, buf = new ArrayBuffer(fo + (nf * 10 + f.t * 6) + 8), P = new Int16Array(buf, 0, n * 3), N = new Int8Array(buf, n * 6, n * 2), C = new Uint8Array(buf, n * 8, n * 3), A = new Uint8Array(buf, n * 11, n * 4), B = new Uint8Array(buf, n * 15, n * 2), W = new Uint8Array(buf, n * 17, n), I = new Uint16Array(t * 3); let v = 0, q = 0; const p = {}; let h = 0;
-  for (const m of L) { let o = m.o; const k = m.n, take = (T_, c) => { const a = new T_(more.buf.slice(o, o + c * T_.BYTES_PER_ELEMENT)); o += c * T_.BYTES_PER_ELEMENT; return a; }, mp = take(Int16Array, k * 3), mn = take(Int8Array, k * 2), mc = take(Uint8Array, k * 3), ma = take(Uint8Array, k * 4), mb = take(Uint8Array, k * 2), mw = take(Uint8Array, k), mi = m.raw ? take(Uint16Array, m.t * 3) : take(Int16Array, m.t * 3); if (m.f) o += m.f.n * 10 + m.f.t * 6; const ch = take(Uint8Array, k), r = m.s / S;
+  for (const m of L) { let o = m.o; const k = m.n, take = (T_, c) => { const a = new T_((m.buf || more.buf).slice(o, o + c * T_.BYTES_PER_ELEMENT)); o += c * T_.BYTES_PER_ELEMENT; return a; }, mp = take(Int16Array, k * 3), mn = take(Int8Array, k * 2), mc = take(Uint8Array, k * 3), ma = take(Uint8Array, k * 4), mb = take(Uint8Array, k * 2), mw = take(Uint8Array, k), mi = m.raw ? take(Uint16Array, m.t * 3) : take(Int16Array, m.t * 3); if (m.f) o += m.f.n * 10 + m.f.t * 6; const ch = take(Uint8Array, k), r = m.s / S;
     for (let j = 0; j < 3; j++) for (let i = 0; i < k; i++) { P[j * n + v + i] = Math.round(mp[j * k + i] * r); const c = ch[i], u = mc[j * k + i]; C[j * n + v + i] = c ? Math.min(255, col[c][j] * u / 150) : u; }
     for (let j = 0; j < 2; j++) for (let i = 0; i < k; i++) { N[j * n + v + i] = mn[j * k + i]; B[j * n + v + i] = mb[j * k + i]; } for (let j = 0; j < 4; j++) for (let i = 0; i < k; i++) A[j * n + v + i] = ma[j * k + i]; W.set(mw, v);
+    if (cap && m.hair) { const q = 32767 / S; for (let i = v; i < v + k; i++) { const y = P[n + i] / q; if (y < 0.8) continue; const x = P[i] / q, z = P[2 * n + i] / q + 0.02, l = Math.hypot(x, z), w = Math.min(1, (y - 0.8) / 0.06), r2 = l > 0.285 ? 1 - w * (1 - 0.285 / l) : 1; P[i] = x * r2 * q; P[2 * n + i] = (z * r2 - 0.02) * q; if (y > 1.02) P[n + i] = 1.02 * q; } }
     let a = 0; for (let i = 0; i < mi.length; i++) { a = m.raw ? mi[i] : a + mi[i]; I[q++] = a + v; } v += k; Object.assign(p, m.p); h = Math.max(h, m.h); }
   // 얼굴 조각은 기본 몸에서 그대로 옮긴다
   new Uint8Array(buf, idx, I.byteLength).set(new Uint8Array(I.buffer)); const src = base.o + base.n * 18 + base.t * 6; new Uint8Array(buf, fo, nf * 10 + f.t * 6).set(new Uint8Array(more.buf, src, nf * 10 + f.t * 6));
   return Pack.models[name] = { ...geometry(buf, { n, t, s: S, raw: 1, o: 0, p: { ...base.p, ...p }, h, f, hb: 2 }, idx), made: true };
 }
 export async function loadPack(tick) {
-  const get = async f => { const r = await fetch(f); if (!r.ok) throw new Error('models ' + r.status); return r.json(); }, [j, j2, j3] = await Promise.all([get('data/models.json'), get('data/more.json'), get('data/boss.json')]); tick?.(0.6); const buf = await inflate(bytes(j.z)); tick?.(0.8);
+  const get = async f => { const r = await fetch(f); if (!r.ok) throw new Error('models ' + r.status); return r.json(); }, [j, j2, j3, j4] = await Promise.all([get('data/models.json'), get('data/more.json'), get('data/boss.json'), get('data/gear.json')]); tick?.(0.6); const buf = await inflate(bytes(j.z)); tick?.(0.8);
   for (const k in j.models) Pack.models[k] = geometry(buf, j.models[k]);
   Pack.props = j.props.map(m => ({ p: new Int16Array(buf.slice(m.o, m.o + m.n * 6)), i: new Uint16Array(buf.slice(m.o + m.n * 6, m.o + m.n * 6 + m.t * 6)), s: m.s / 32767 })); Pack.scenes = j.scenes;
-  const buf2 = await inflate(bytes(j2.z)); for (const k in j2.models) Pack.models[k] = geometry(buf2, j2.models[k]); const buf3 = await inflate(bytes(j3.z)); for (const k in j3.models) Pack.models[k] = geometry(buf3, j3.models[k]); more = { buf: buf2, parts: j2.parts };
+  const buf2 = await inflate(bytes(j2.z)); for (const k in j2.models) Pack.models[k] = geometry(buf2, j2.models[k]); const buf3 = await inflate(bytes(j3.z)); for (const k in j3.models) Pack.models[k] = geometry(buf3, j3.models[k]); const buf4 = await inflate(bytes(j4.z)); for (const k in j4.models) Pack.models[k] = geometry(buf4, j4.models[k]); for (const k in j4.parts) j4.parts[k].buf = buf4; more = { buf: buf2, parts: { ...j2.parts, ...j4.parts } }; for (const k in more.parts) more.parts[k].hair = k.startsWith('h_');
   const pb = Pack.props.length; for (const m of j2.props || []) Pack.props.push({ p: new Int16Array(buf2.slice(m.o, m.o + m.n * 6)), i: new Uint16Array(buf2.slice(m.o + m.n * 6, m.o + m.n * 6 + m.t * 6)), s: m.s / 32767 }); Pack.scenes2 = (j2.scenes || []).map(L => L.map(q => [q[0] < 0 ? -1 - q[0] : q[0] + pb, ...q.slice(1)])); tick?.(1);
 }
 // 그 편의 소품을 제자리에 놓아, 캐릭터가 뒤로 지나갈 때 가려지게 하는 덩어리를 만든다

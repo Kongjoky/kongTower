@@ -1,8 +1,8 @@
 // 함께 하기 화면: 열린 방 목록, 방 만들기, 대기방, 판 위의 친구 소식과 이모티콘, 결과
 import { _t, lang } from './i18n.js';
-import { Net, NETV, NICK, nickName } from './net.js'; import { Chat, blocked, guard, links, mask } from './chat.js'; import { Coop, Versus, GONE, emote, lookOf } from './duo.js';
+import { Net, NETV, NICK, nickName } from './net.js'; import { Chat, blocked, guard, links, mask } from './chat.js'; import { Coop, Versus, GONE, emote, lookOf, gearOf, madeOf } from './duo.js';
 import { HEROES, HERO_KEYS, ENEMIES, EPISODES, EMOTES, SENDS, RULES, DIFFS, epLabel, thumb } from './data.js';
-import { data, save, relics, reach, count, look, level, allLv } from './save.js'; import * as snd from './audio.js'; import { $, icon, I3 } from './ui.js';
+import { data, save, relics, reach, count, look, level, allLv, kit, gearOn } from './save.js'; import * as snd from './audio.js'; import { $, icon, I3 } from './ui.js';
 const ls = { get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }, set(k, v) { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)); } catch { /* 저장이 막힌 곳 */ } } };
 const rnd = n => Math.floor(Math.random() * n), MODE = { coop: [_t('협동'), '#18a8a4', 'star', _t('한 등대를 둘이 함께 지켜요')], vs: [_t('겨루기'), '#ee3f7a', 'sword', _t('같은 조건에서 누가 오래 버티나')] };
 const ERR = { none: _t('그 번호의 방이 없어요. 번호를 다시 확인해 주세요.'), full: _t('이미 둘이 찬 방이에요.'), old: _t('새 버전이 나왔어요. 앱을 껐다 켠 뒤 다시 해 주세요.'), older: _t('친구 앱이 옛 버전이에요. 친구에게 앱을 껐다 켜 달라고 해 주세요.'), slow: _t('연결이 느려요. 잠시 뒤 다시 해 주세요.'), busy: _t('방을 만들지 못했어요. 잠시 뒤 다시 해 주세요.') };
@@ -24,9 +24,9 @@ export class Friend {
   // 보호자 확인이 꺼져 있으면 직접 쓴 아이디는 보내지 않는다
   get mine() { return guard.ok ? this.nick : this.nick.slice(0, 2); }
   roll() { this.nick = [rnd(NICK[0].length), rnd(NICK[1].length)]; ls.set('kong-nick', this.nick); }
-  meta() { return { lv: allLv(), rl: relics(), me: { l: look(), v: level(), tr: data.me.tr } }; }
+  meta() { return { lv: allLv(), rl: relics(), me: { l: look(), v: level(), tr: data.me.tr, g: data.me.g, sg: data.me.sg }, tw: kit().tw, sx: kit().sx, mk: Object.fromEntries(Object.entries(data.team).map(([k, i]) => [k, { l: data.mk[i].l, t: data.mk[i].t }])) }; }
   // 친구가 꾸민 캐릭터를 옷장에 걸어 둔다
-  dressMate(r = this.net.room) { const m = r && (this.net.me ? r.hm : r.gm); if (!m || this.G.sim) return; const l = lookOf(m), k = l.join(); if (this.mk === k) return; this.mk = k; this.G.view.dress(1, l); this.G.view.shoot(1); }
+  dressMate(r = this.net.room) { const m = r && (this.net.me ? r.hm : r.gm); if (!m || this.G.sim) return; const l = lookOf(m), g = gearOf(m), Q = madeOf(m), k = JSON.stringify([l, g, Q]); if (this.mk === k) return; this.mk = k; this.G.view.dress(1, l, g); this.G.view.shoot(1); this.G.view.team(1, Object.fromEntries(Object.entries(Q).map(([k, q]) => [k, q.l]))); }
   him() { const r = this.net.room; return r ? (this.net.me ? r.hn : r.gn) : null; }
   hisName() { return nickName(this.him()); }
 
