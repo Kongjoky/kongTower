@@ -1694,4 +1694,7 @@ export default {
   "등대 둘레 네 칸 반 안의 적이 피해를 25% 더 받아요.": "Enemies within 4.5 tiles of the lighthouse take 25% more damage.",
   "공격력 5%, 속도 4%, 금화 3%, 목숨 1이 늘고, 별빛 번개도 쏴요.": "+5% damage, +4% speed, +3% gold, +1 life, and it shoots star lightning.",
   "탑을 다섯까지 세워요. 첫 탑은 별등대 자리에서 온 힘을 내고, 작은 탑은 길가에서 20%의 힘을 내요. 위의 작은 탑을 누르면 별등대 자리로 옮겨요.": "Set up to five towers. The first stands at the lighthouse with full power. Small towers stand by the road with 20% power. Tap a small tower above to move it to the lighthouse.",
+  "권장 레벨 {0}": "Recommended level {0}",
+  "우리 팀 {0}": "My team {0}",
+  "권장 레벨은 {0}, 우리 팀은 레벨 {1}. 친구를 더 키우면 이길 수 있어요.": "This stage is meant for level {0}. Your team is at {1}.",
 };

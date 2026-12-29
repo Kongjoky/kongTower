@@ -271,3 +271,4 @@ html[lang=en] .map b{font-size:16px;line-height:1.15}html[lang=en] .bigm{top:64p
 @media (min-aspect-ratio:1/1) and (min-width:700px){#nrow{flex-wrap:wrap}#hud #wxc{margin-left:0}}
 @media (max-width:380px){.nights .nightc b{font-size:16px}.nights .nightc>img:first-child{width:46px;height:46px}.nights .nightc{grid-template-columns:42px minmax(0,1fr)}}
 .goer{position:sticky;bottom:0;z-index:4}.goer::before{content:"";position:absolute;inset:-9px -12px -14px;z-index:-1;background:linear-gradient(#24165800,#241658f2 26%)}
+.rec{grid-column:1/-1;display:flex;align-items:center;gap:6px;margin-top:4px;border-radius:13px;padding:5px 12px 6px 8px;background:linear-gradient(90deg,#c8401e,#7a2438);box-shadow:inset 0 0 0 1.5px #ffffff40;font:16px Jua,sans-serif;color:#fff}.rec.ok{background:linear-gradient(90deg,#2f9a4a,#1c5a48)}.rec img{width:26px;height:26px;object-fit:contain}.rec b{margin-left:auto;font-weight:400}
