@@ -4,7 +4,9 @@ import { data, save, dust, relicLv, relicMax, uname } from './save.js';
 import { ABILS, ALL_KEYS, HEROES, HARD_KEYS, ME_LV, ME_LVMAX, RELICS, TRAIN, ULTS } from './data.js';
 import { cleanLook, lockOf, SLOTS } from './look.js';
 import { CASH, forSale, gearSum, MADE_COST, MADE_MAX, RACES, RELIC_SLOT_CASH, TOWERS, TRAITS } from './shop.js';
-import * as snd from './audio.js'; import { icon, I3 } from './ui.js';
+import { clock, left, paid, price, priceOf, tag } from './sale.js'; import * as snd from './audio.js'; import { icon, I3 } from './ui.js';
+// 할인하는 동안 가게 위에 붙는 띠, 사는 사이에 할인이 끝났을 때
+export const saleBar = () => (left() ? _t`<div class="salebar">${I3('gift', '')}<span>깜짝 할인! 모든 아이템 별가루 ${price()}개</span><b data-left>${clock()}</b></div>` : ''), over = U => { snd.play('fail'); U.modal(); U.toast(_t('할인이 끝났어요. 값을 다시 확인해 주세요.'), 2600); };
 const rnd = n => Math.floor(Math.random() * n), cl = v => Math.max(0.1, Math.min(1, v));
 // ── 능력치 육각형 ── c: 판에서 쓰는 내 캐릭터 값(meConf). 0부터 1까지 여섯 개
 export function hexOf(c) {
@@ -28,16 +30,16 @@ export class Forge {
     return _t`<p class="note">나만의 친구를 만들어 원래 친구 자리에 세워요. 그 자리의 공격과 레벨을 그대로 물려받아요.</p><h3 class="sec">우리 팀</h3><div class="team">${ALL_KEYS.map(k => `<button data-slot="${k}" style="--c:${HEROES[k].dark}"><img alt="" src="${v.heroIcon(k, 3)}"><b>${uname(k)}</b><small>${HEROES[k].el}${HARD_KEYS.includes(k) ? '' : ''}</small></button>`).join('')}</div><p class="note">자리를 누르면 누구를 세울지 고를 수 있어요.</p><div class="head"><h3>내가 만든 친구</h3><span class="dust">${n}/${MADE_MAX}</span></div>${data.mk.map((q, i) => { const k = at(i), T = TRAITS[q.t]; return _t`<div class="card" style="--c:#c05ad8"><img class="p" alt="" src="${this.pic(i)[0]}"><div><b>${q.n || _t('새 친구')}</b><p>${T.name}: ${T.desc}<br>${k ? _t`${HEROES[k].name} 자리에 있어요` : _t('아직 쉬고 있어요')}</p></div><button class="btn violet" data-edit="${i}"><b>고치기</b></button></div>`; }).join('')}${n < MADE_MAX ? _t`<button class="btn big ${dust() < cost ? 'off' : 'sheen'}" data-make><b>새 친구 만들기</b><small>${cost ? I3('dust', '') + cost : _t('무료')}</small></button>` : _t('<p class="note">다섯까지 만들 수 있어요. 마음에 안 드는 친구는 고쳐 보세요.</p>')}`;
   }
   towers() {
-    return _t`<p class="note">별등대 자리에 세우는 특별한 탑이에요. 아주 비싸지만 한 번 사면 계속 써요. 겨루기에서는 쓰지 않아요.</p><div class="tws">${TOWERS.filter(forSale).sort((a, b) => a.cost - b.cost).map(T => { const i = TOWERS.indexOf(T), own = !i || data.me.own['tw' + i], on = data.tw === i; return `<button data-tw="${i}" class="${on ? 'on' : ''} ${own ? '' : 'buy'}">${i ? `<img alt="" src="img/i_tw${i}.webp">` : `<i>${I3('star', '')}</i>`}<span><b>${T.name}</b>${T.desc}</span><em>${on ? _t('세움') : own ? _t('세우기') : I3('dust', '') + T.cost.toLocaleString('en')}</em></button>`; }).join('')}</div>`;
+    return _t`<p class="note">별등대 자리에 세우는 특별한 탑이에요. 아주 비싸지만 한 번 사면 계속 써요. 겨루기에서는 쓰지 않아요.</p>${saleBar()}<div class="tws">${TOWERS.filter(forSale).sort((a, b) => a.cost - b.cost).map(T => { const i = TOWERS.indexOf(T), own = !i || data.me.own['tw' + i], on = data.tw === i; return `<button data-tw="${i}" class="${on ? 'on' : ''} ${own ? '' : 'buy'}">${i ? `<img alt="" src="img/i_tw${i}.webp">` : `<i>${I3('star', '')}</i>`}<span><b>${T.name}</b>${T.desc}</span><em>${on ? _t('세움') : own ? _t('세우기') : I3('dust', '') + tag(T.cost)}</em></button>`; }).join('')}</div>`;
   }
   relics() {
     const M = relicMax();
     return _t`<div class="head"><h3>유물</h3><span class="dust">${data.eq.filter(i => relicLv(i)).length}/${M}</span></div><p class="note">장의 두목을 이기면 얻어요. 눌러서 ${M}개까지 지녀요. 그 장의 별 15개를 모으면, 또 어려움까지 다 깨면 한 단계씩 올라요.</p>${CASH.on && RELIC_SLOT_CASH ? '<div data-relicslot></div>' : ''}<div class="rel">${RELICS.map((R, i) => { const l = relicLv(i), on = data.eq.includes(i) && l; return `<button data-r="${i}" class="${on ? 'on' : ''}" ${l ? '' : 'disabled'} aria-pressed="${!!on}"><img alt="" src="img/r_${i}.webp"><b>${l ? R.name : '???'}</b><em>${l ? '★'.repeat(l) : _t`${i + 1}장 두목`}</em><span>${l ? R.desc(R.v[l - 1]) : ''}</span></button>`; }).join('')}</div>`;
   }
   // 사는 창. ok는 산 뒤에 할 일
-  buy(name, cost, pic, desc, key, ok) {
-    const no = dust() < cost; snd.play('tap');
-    this.U.modal(_t`<h2>${name}</h2>${pic ? `<img class="buyi" alt="" src="${pic}">` : ''}${desc ? `<p>${desc}</p>` : ''}<p>${no ? _t`별가루가 ${cost - dust()}개 더 있으면 살 수 있어요.` : _t`가진 별가루 ${dust()}개`}</p><button class="btn big ${no ? 'off' : 'sheen'}" data-a="b"><b>사기</b><small>${I3('dust', '')}${cost}</small></button><button class="btn plain" data-a="x">닫기</button>`, m => this.U.click(m, a => { if (a === 'b' && dust() < cost) { snd.play('fail'); return this.U.toast(_t('별가루가 모자라요.')); } this.U.modal(); if (a !== 'b' || data.me.own[key]) return; data.me.own[key] = 1; ok(); save(); snd.play('fuse'); this.U.toast(_t`${name} 준비 완료!`); }));
+  buy(name, full, pic, desc, key, ok) {
+    const cost = priceOf(full), no = dust() < cost; snd.play('tap');
+    this.U.modal(_t`<h2>${name}</h2>${pic ? `<img class="buyi" alt="" src="${pic}">` : ''}${desc ? `<p>${desc}</p>` : ''}<p>${no ? _t`별가루가 ${cost - dust()}개 더 있으면 살 수 있어요.` : _t`가진 별가루 ${dust()}개`}</p><button class="btn big ${no ? 'off' : 'sheen'}" data-a="b"><b>사기</b><small>${I3('dust', '')}${tag(full)}</small></button><button class="btn plain" data-a="x">닫기</button>`, m => this.U.click(m, a => { if (a === 'b' && priceOf(full) > cost) return over(this.U); if (a === 'b' && dust() < cost) { snd.play('fail'); return this.U.toast(_t('별가루가 모자라요.')); } this.U.modal(); if (a !== 'b' || data.me.own[key]) return; data.me.own[key] = paid(full); ok(); save(); snd.play('fuse'); this.U.toast(_t`${name} 준비 완료!`); }));
   }
   slot(k) {
     const v = this.G.view, U = this.U, now = data.team[k]; snd.play('tap');

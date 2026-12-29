@@ -1605,4 +1605,8 @@ export default {
   "별비가 60% 빨리 차요.": "Starfall charges 60% faster.",
   "등대 둘레 네 칸 반 안의 적이 피해를 45% 더 받아요.": "Enemies within four and a half tiles of the lighthouse take 45% more damage.",
   "공격력, 속도, 금화가 15% 늘고, 목숨이 4 늘고, 별빛 번개도 쏴요.": "15% more attack, speed and gold, 4 more lives, and it fires starlight bolts too.",
+  "깜짝 할인! 모든 아이템 별가루 {0}개": "Flash sale! Every item {0} stardust",
+  "할인이 끝났어요. 값을 다시 확인해 주세요.": "The sale is over. Please check the price again.",
+  "깜짝 할인이 열렸어요!": "A flash sale has started!",
+  "깜짝 할인이 끝났어요": "The flash sale is over",
 };
