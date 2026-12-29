@@ -1,0 +1,4 @@
+<!doctype html><meta charset="utf-8"><title>check</title><pre id="o">wait</pre>
+<script type="module">
+const o=document.getElementById('o');try{const {Net}=await import('./js/net.js');const n=new Net();const a=await n.night(0,[0,0]);o.textContent='read '+JSON.stringify(a);const b=await n.night(1,[3,4]);o.textContent+='\nwrite '+JSON.stringify(b);await n.nightOff();const c=await n.night(0,[0,0]);o.textContent+='\nremoved '+JSON.stringify(c);await n.erase();o.textContent+='\ndone'}catch(e){o.textContent+='\nerror '+e.message}
+</script>
