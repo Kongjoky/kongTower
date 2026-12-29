@@ -1,8 +1,8 @@
 // 첫 화면: 여는 그림, 내 캐릭터가 서 있는 언덕, 꾸미기 방, 아이디 바꾸기
 import { _t } from './i18n.js';
-import { data, save, run, look, level, allStars, STARS_MAX, dust, daily, who, title, titleOk, featNow, meConf, gearOn } from './save.js';
+import { heroLv, data, save, run, look, level, allStars, STARS_MAX, dust, daily, who, title, titleOk, featNow, meConf, gearOn } from './save.js';
 import { SLOTS, cleanLook, levelAt, lockOf, ownKey, PK2LV } from './look.js';
-import { ABILS, PERKS, ULTS, TRAIN, TITLES, trainPrice, trainVal, ME_LV, ME_LVMAX, HEROES, EPISODES, ENDLESS, epLabel, thumb } from './data.js';
+import { ABILS, PERKS, ULTS, TRAIN, TITLES, trainPrice, trainVal, ME_LV, ME_LVMAX, HERO_KEYS, HEROES, EPISODES, ENDLESS, epLabel, thumb } from './data.js';
 import { GEAR, RACES, TRAITS, forSale, gearVal } from './shop.js'; import { hexa, hexOf } from './forge.js';
 import { NICK, nickName, tidyId } from './net.js'; import { mask, guard } from './chat.js';
 import * as snd from './audio.js'; import { $, icon, I3, EL_ICON } from './ui.js';
@@ -11,6 +11,8 @@ const TI_I = { lv: 'crown', star: 'star', merge: 'merge', fuse: 'twin', boss: 'c
 const why = q => (q.lv ? _t`Lv.${q.lv}이 되면 열려요` : q.star ? _t`별 ${q.star}개를 모으면 열려요` : _t`별가루 ${q.cost}개로 배워요`);
 // 부품 그림을 찍는 자리: [확대, 높이, 몸 방향]
 const SHOT = { race: [1.62, 0.68, 0.42], eye: [2.5, 0.72, 0.1], hair: [1.75, 0.76, 0.5], hat: [1.5, 0.84, 0.35], wear: [1.7, 0.34, 0.3], arm: [1.25, 0.5, 0.45], back: [1.15, 0.55, 2.5] };
+// 친구들이 서는 자리 [옆, 높이, 뒤]. 순서는 콩이, 리아, 주미, 카운, 루아
+const SPOT = [[-0.7, 0, -0.3], [0.7, 0, -0.3], [-0.49, 0.47, -0.95], [0.49, 0.47, -0.95], [0, 1.12, -1.0]], SPOTW = [[-0.72, 0, -0.35], [0.72, 0, -0.35], [-1.38, 0, -0.95], [1.38, 0, -0.95], [0, 0.86, -1.0]];
 const SAY = [_t('오늘도 별을 지키러 가자!'), _t('나를 꾸며 줘!'), _t('늪에서는 적이 느려진대.'), _t('친구들이 기다리고 있어!'), _t('빛나는 칸에 서면 더 세져!'), _t('준비됐어? 출전!')];
 
 export class Home {
@@ -31,7 +33,7 @@ export class Home {
   // 배경 그림의 받침대 위에 캐릭터를 맞춘다 (그림은 1080x1920, 받침대는 가운데 위에서 69%)
   place() {
     const e = this.cv; if (!e?.isConnected) return; const p = $('#tabbody').getBoundingClientRect(), w = p.width, h = p.height, bg = $('#hill'), wide = w > h, s = Math.max(innerWidth / 1080 * (1), h / 1500), y0 = h * 0.70 - 1325 * s; bg.style.backgroundSize = `${1080 * s}px ${1920 * s}px`; bg.style.backgroundPosition = `50% ${y0}px`; bg.style.height = h + p.top + 'px';
-    const H = Math.min(h * (wide ? 0.66 : 0.52), w * 1.02), W = H * 0.95, D = Math.min(2, devicePixelRatio || 1); e.width = Math.round(W * D); e.height = Math.round(H * D); Object.assign(e.style, { width: W + 'px', height: H + 'px', left: (w - W) / 2 + 'px', top: h * 0.70 - H * 0.905 + 'px' }); const q = $('#mesay'); q.style.top = Math.max(76, h * 0.70 - H * 0.98) + 'px';
+    const H = Math.min(h * (wide ? 0.7 : 0.6), w * 1.16), W = Math.min(w, H * 2.1), D = Math.min(2, devicePixelRatio || 1), z = this.zoom = W / H > 1.3 ? 0.9 : 0.75, t = h * 0.70 - H * (0.475 + 0.735 * z / 1.66); e.width = Math.round(W * D); e.height = Math.round(H * D); Object.assign(e.style, { width: W + 'px', height: H + 'px', left: (w - W) / 2 + 'px', top: t + 'px' }); this.asp = W / H; const q = $('#mesay'); q.style.top = Math.max(76, t - H * 0.02) + 'px';
   }
   // 날마다 바뀌는 도전
   daily() {
@@ -131,12 +133,17 @@ ${next.length ? _t`<h3>레벨이 오르면</h3><div class="nx">${next.map(q => `
   keep() { const y = $('#maker .mbody').scrollTop; if (this.draft[12] - 1 === this.draft[11]) this.draft[12] = 0; const l = cleanLook(this.draft, who()); if (this.mm == null) { data.me.l = l; data.me.on = 1; } else data.mk[this.mm].l = l; save(); this.draw(); $('#maker .mbody').scrollTop = y; }
   // 손가락으로 돌려 보기
   spin(c) { let p = null; c.addEventListener('pointerdown', e => { p = [e.pointerId, e.clientX, this.yaw]; try { c.setPointerCapture(e.pointerId); } catch { /* 자동 입력 */ } }); c.addEventListener('pointermove', e => { if (p?.[0] === e.pointerId) this.yaw = p[2] + (e.clientX - p[1]) * 0.012; }); const up = () => { p = null; }; c.addEventListener('pointerup', up); c.addEventListener('pointercancel', up); }
+  // 내 뒤에 선 다섯 친구. 직접 만든 친구를 세웠으면 그 친구가 선다. 가끔 한 명씩 콩 뛰며 좋아한다
+  crew(dt) {
+    const P = this.asp > 1.3 ? SPOTW : SPOT; this.pals ||= HERO_KEYS.map((k, i) => ({ k, t: i * 1.7, bl: 1 + i, hop: 0 })); this.hopT = (this.hopT ?? 2.5) - dt; if (this.hopT < 0) { this.hopT = 2.2 + Math.random() * 2.5; this.pals[rnd(this.pals.length)].hop = 1; } if (this.cheer > 1.3) this.pals.forEach((q, i) => { q.hop = Math.max(q.hop, 1 + i * 0.12); });
+    return this.pals.map((q, i) => { const [x, y, z] = P[i], lv = heroLv(q.k); q.t += dt; q.hop = Math.max(0, q.hop - dt * 1.25); q.bl -= dt; if (q.bl < -0.13) q.bl = 1.5 + Math.random() * 3; const h = Math.min(1, q.hop), u = h > 0 && h < 1 ? Math.abs(Math.sin(h * 6.283)) : 0; return { k: q.k, form: lv < 10 ? 1 : lv < 25 ? 2 : 3, x, y, z, s: i === 4 ? 0.86 : 0.96, yaw: -x * 0.3, t: q.t, lift: u * 0.12, cheer: Math.min(1, h * 1.8), ex: h > 0.1 ? 3 : q.bl < 0 ? 1 : 0 }; });
+  }
   // 매 순간: 숨 쉬는 내 캐릭터를 그린다
   frame(dt) {
     const v = this.G.view; this.t += dt; if (dt < 0.025 && (this.odd = !this.odd)) { this.owe = dt; return; } dt += this.owe || 0; this.owe = 0; this.kick = Math.max(0, this.kick - dt * 2.6); this.cheer = Math.max(0, this.cheer - dt * 1.1); this.jump = Math.max(0, (this.jump || 0) - dt * 1.7); this.turn = Math.max(0, (this.turn || 0) - dt * 1.3); this.bl = (this.bl ?? 2) - dt; if (this.bl < -0.13) this.bl = 1.6 + Math.random() * 3; const ex = this.cheer > 0.2 ? 3 : this.kick > 0.2 ? 2 : this.bl < 0 ? 1 : 0, o = { t: this.t, kick: this.kick, cheer: Math.min(1, this.cheer * 1.6), ex, style: ABILS[look()[10]].k };
     if (this.shown) { const c = $('#mkcv'), r = c.getBoundingClientRect(), D = Math.min(2, devicePixelRatio || 1), w = Math.round(r.width * D), h = Math.round(r.height * D); if (!w) return; if (c.width !== w || c.height !== h) { c.width = w; c.height = h; } v.portrait(c, { ...o, slot: this.mm == null ? 0 : 'M', yaw: this.yaw, zoom: 1.22, y: 0.60 });
       const q = this.queue.shift(); if (q) { const [e, l, id, key] = q, S = SHOT[id], k = this.tc ||= Object.assign(document.createElement('canvas'), { width: 150, height: 150 }); v.dress('T', l); v.portrait(k, { slot: 'T', still: 1, flat: 1, zoom: S[0], y: S[1], yaw: S[2] }); const u = k.toDataURL('image/webp', 0.85); if (this.thumbs.size > 160) this.thumbs.clear(); this.thumbs.set(key, u); e.src = u; } return; }
     if (!$('#prof').hidden) { const c = $('#pfcv'), r = c.getBoundingClientRect(), D = Math.min(2, devicePixelRatio || 1), w = Math.round(r.width * D), h = Math.round(r.height * D), j = this.jump || 0, u = this.turn || 0; if (!w) return; if (c.width !== w || c.height !== h) { c.width = w; c.height = h; } return v.portrait(c, { ...o, ex: j > 0 || u > 0 ? 3 : ex, yaw: this.yaw + u * u * (3 - 2 * u) * 6.283, zoom: 1.12, y: 0.6, lift: Math.sin(j * 3.1416) * 0.34, air: j > 0.05 && j < 0.95 ? 1 : 0, sq: j > 0.95 || j > 0 && j < 0.06 ? 0.3 : 0 }); }
-    if (this.U.tab !== 'home' || !this.cv?.isConnected) return; v.portrait(this.cv, { ...o, yaw: 0.22 + Math.sin(this.t * 0.5) * 0.16, zoom: 1.12, y: 0.655 });
+    if (this.U.tab !== 'home' || !this.cv?.isConnected) return; v.portrait(this.cv, { ...o, yaw: 0.16 + Math.sin(this.t * 0.5) * 0.14, zoom: this.zoom, y: 0.735, crew: this.crew(dt) });
   }
 }
