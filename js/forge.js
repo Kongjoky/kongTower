@@ -3,14 +3,14 @@ import { _t } from './i18n.js';
 import { data, save, dust, relicLv, relicMax, uname } from './save.js';
 import { ABILS, ALL_KEYS, HEROES, HARD_KEYS, ME_LV, ME_LVMAX, RELICS, TRAIN, ULTS } from './data.js';
 import { cleanLook, lockOf, SLOTS } from './look.js';
-import { CASH, forSale, GEAR, gearLife, gearVal, MADE_COST, MADE_MAX, RACES, RELIC_SLOT_CASH, TOWERS, TRAITS } from './shop.js';
+import { CASH, forSale, gearSum, MADE_COST, MADE_MAX, RACES, RELIC_SLOT_CASH, TOWERS, TRAITS } from './shop.js';
 import * as snd from './audio.js'; import { icon, I3 } from './ui.js';
 const rnd = n => Math.floor(Math.random() * n), cl = v => Math.max(0.1, Math.min(1, v));
 // ── 능력치 육각형 ── c: 판에서 쓰는 내 캐릭터 값(meConf). 0부터 1까지 여섯 개
 export function hexOf(c) {
-  const A = ABILS[c.ab], has = i => c.sp === i || c.sp2 === i, g = i => gearVal(c.g, i) / 100, rc = k => (RACES[c.rc]?.[k] || 0) / 100, t = i => TRAIN[i].up * (c.tr[i] || 0) / 100;
-  const atk = (1 + ME_LV * Math.min(ME_LVMAX, c.lv)) * (1 + t(0)) * (1 + g(2)) * (1 + rc('atk')), spd = (1 + t(1)) * (has(7) ? 1.25 : 1) * (1 + g(5)), rng = (1 + t(2)) * (1 + g(3)) * (1 + rc('rng')), cd = (1 - t(4)) * (1 - g(0)) * (1 - rc('ult'));
-  return [[_t('힘'), cl(0.24 * A.dmg / 21 + 0.76 * (atk - 1) / 3.9)], [_t('스피드'), cl(0.35 * A.rate / 1.6 + 0.65 * (spd - 1) / 0.92)], [_t('사정거리'), A.range > 90 ? 1 : cl(0.35 * A.range / 2.7 + 0.65 * (rng - 1) / 0.48)], [_t('필살기'), cl(0.2 + 0.8 * (1 - cd) / 0.48)], [_t('도움'), cl(0.12 + 0.88 * (g(1) * 100 + 20 * has(0) + 20 * has(1) + 12 * has(2) + 12 * has(3) + 6 * has(9) + 4 * gearLife(c.g)) / 60)], [_t('금화'), cl(0.12 + 0.88 * (g(4) * 200 + TRAIN[5].up * (c.tr[5] || 0) * 0.5 + 30 * has(4) + 30 * has(8)) / 100)]];
+  const A = ABILS[c.ab], has = i => c.sp === i || c.sp2 === i, G = gearSum(c.g), g = k => G[k] / 100, rc = k => (RACES[c.rc]?.[k] || 0) / 100, t = i => TRAIN[i].up * (c.tr[i] || 0) / 100;
+  const atk = (1 + ME_LV * Math.min(ME_LVMAX, c.lv)) * (1 + t(0)) * (1 + g('atk')) * (1 + rc('atk')), spd = (1 + t(1)) * (has(7) ? 1.25 : 1) * (1 + g('spd')), rng = (1 + t(2)) * (1 + g('rng')) * (1 + rc('rng')), cd = (1 - t(4)) * (1 - g('ult')) * (1 - rc('ult'));
+  return [[_t('힘'), cl(0.24 * A.dmg / 21 + 0.76 * (atk - 1) / 4.9)], [_t('스피드'), cl(0.35 * A.rate / 1.6 + 0.65 * (spd - 1) / 1.25)], [_t('사정거리'), A.range > 90 ? 1 : cl(0.35 * A.range / 2.7 + 0.65 * (rng - 1) / 0.7)], [_t('필살기'), cl(0.2 + 0.8 * (1 - cd) / 0.58)], [_t('도움'), cl(0.12 + 0.88 * (G.help + 2 * G.team + 20 * has(0) + 20 * has(1) + 12 * has(2) + 12 * has(3) + 6 * has(9) + 4 * G.life) / 90)], [_t('금화'), cl(0.12 + 0.88 * (G.gold * 2 + G.dust + TRAIN[5].up * (c.tr[5] || 0) * 0.5 + 30 * has(4) + 30 * has(8)) / 135)]];
 }
 // was를 주면 바꾸기 전 모습을 흰 선으로 함께 보인다
 export function hexa(H, was) {
@@ -28,7 +28,7 @@ export class Forge {
     return _t`<p class="note">나만의 친구를 만들어 원래 친구 자리에 세워요. 그 자리의 공격과 레벨을 그대로 물려받아요.</p><h3 class="sec">우리 팀</h3><div class="team">${ALL_KEYS.map(k => `<button data-slot="${k}" style="--c:${HEROES[k].dark}"><img alt="" src="${v.heroIcon(k, 3)}"><b>${uname(k)}</b><small>${HEROES[k].el}${HARD_KEYS.includes(k) ? '' : ''}</small></button>`).join('')}</div><p class="note">자리를 누르면 누구를 세울지 고를 수 있어요.</p><div class="head"><h3>내가 만든 친구</h3><span class="dust">${n}/${MADE_MAX}</span></div>${data.mk.map((q, i) => { const k = at(i), T = TRAITS[q.t]; return _t`<div class="card" style="--c:#c05ad8"><img class="p" alt="" src="${this.pic(i)[0]}"><div><b>${q.n || _t('새 친구')}</b><p>${T.name}: ${T.desc}<br>${k ? _t`${HEROES[k].name} 자리에 있어요` : _t('아직 쉬고 있어요')}</p></div><button class="btn violet" data-edit="${i}"><b>고치기</b></button></div>`; }).join('')}${n < MADE_MAX ? _t`<button class="btn big ${dust() < cost ? 'off' : 'sheen'}" data-make><b>새 친구 만들기</b><small>${cost ? I3('dust', '') + cost : _t('무료')}</small></button>` : _t('<p class="note">다섯까지 만들 수 있어요. 마음에 안 드는 친구는 고쳐 보세요.</p>')}`;
   }
   towers() {
-    return _t`<p class="note">별등대 자리에 세우는 특별한 탑이에요. 아주 비싸지만 한 번 사면 계속 써요. 겨루기에서는 쓰지 않아요.</p><div class="tws">${TOWERS.filter(forSale).map(T => { const i = TOWERS.indexOf(T), own = !i || data.me.own['tw' + i], on = data.tw === i; return `<button data-tw="${i}" class="${on ? 'on' : ''} ${own ? '' : 'buy'}">${i ? `<img alt="" src="img/i_tw${i}.webp">` : `<i>${I3('star', '')}</i>`}<span><b>${T.name}</b>${T.desc}</span><em>${on ? _t('세움') : own ? _t('세우기') : I3('dust', '') + T.cost.toLocaleString('en')}</em></button>`; }).join('')}</div>`;
+    return _t`<p class="note">별등대 자리에 세우는 특별한 탑이에요. 아주 비싸지만 한 번 사면 계속 써요. 겨루기에서는 쓰지 않아요.</p><div class="tws">${TOWERS.filter(forSale).sort((a, b) => a.cost - b.cost).map(T => { const i = TOWERS.indexOf(T), own = !i || data.me.own['tw' + i], on = data.tw === i; return `<button data-tw="${i}" class="${on ? 'on' : ''} ${own ? '' : 'buy'}">${i ? `<img alt="" src="img/i_tw${i}.webp">` : `<i>${I3('star', '')}</i>`}<span><b>${T.name}</b>${T.desc}</span><em>${on ? _t('세움') : own ? _t('세우기') : I3('dust', '') + T.cost.toLocaleString('en')}</em></button>`; }).join('')}</div>`;
   }
   relics() {
     const M = relicMax();

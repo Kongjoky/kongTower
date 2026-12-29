@@ -1,7 +1,7 @@
 // 시작점: 화면, 규칙, 입력, 저장을 이어 붙이고 매 순간 돌립니다.
 import { _t, page, lang } from './i18n.js';
 import { Sim } from './sim.js'; import { View, wx, wz } from './view.js'; import { UI, $ } from './ui.js'; import { Friend } from './friend.js'; import { Home } from './home.js'; import { Forge } from './forge.js'; import * as snd from './audio.js';
-import { data, save, run, connect, relics, relicLv, count, reach, level, meConf, dailyDone, allStars, allLv, kit, uname } from './save.js'; import { ENEMIES, EPISODES, ULTS, MISSIONS, MODS, SENDS, HEROES, DUOS, epLabel } from './data.js';
+import { data, save, run, connect, relics, relicLv, count, reach, level, meConf, dailyDone, allStars, allLv, kit, uname } from './save.js'; import { gearSum } from './shop.js'; import { ENEMIES, EPISODES, ULTS, MISSIONS, MODS, SENDS, HEROES, DUOS, epLabel } from './data.js';
 const G = { sim: null, view: null, ui: { sel: 0, drag: null, aiming: false, aim: null } }; let U; const STEP = 1 / 60; let acc = 0, last = 0, ended = false;
 // 뒤로 가기: 폰의 뒤로 단추가 앱을 끄지 않고 앞 화면으로 가게 한다
 const CUT = { 3: '#5ab4ff', 4: '#c060ff', 5: '#ffb52e' };
@@ -44,7 +44,7 @@ function flush() {
   s.events.length = 0;
 }
 function finish() {
-  ended = true; const s = G.sim, o = s.over, id = s.stageIndex, day = s.daily, lv0 = level(), first = o.win && !s.endless && !day && !data.stars[s.diff][id], ch = Math.floor(id / 5), was = s.endless ? 0 : relicLv(ch); let r = s.reward(); if (first) r *= 2; if (day && o.win) r += dailyDone(); data.earned += r;
+  ended = true; const s = G.sim, o = s.over, id = s.stageIndex, day = s.daily, lv0 = level(), first = o.win && !s.endless && !day && !data.stars[s.diff][id], ch = Math.floor(id / 5), was = s.endless ? 0 : relicLv(ch); let r = Math.round(s.reward() * (1 + gearSum(data.me.g).dust / 100)); if (first) r *= 2; if (day && o.win) r += dailyDone(); data.earned += r;
   if (s.endless) { data.best = Math.max(data.best, o.wave); if (data.opt.rank) G.F.net.night(data.best, G.F.nick).catch(() => {}).finally(() => { if (U.tab !== 'duo') G.F.net.close(); }); } else if (o.win && day) tally('clear'); else if (o.win) { data.stars[s.diff][id] = Math.max(data.stars[s.diff][id], o.stars); tally('clear'); } data.tut = 1; const got = !s.endless && !day && relicLv(ch) > was ? ch : -1; if (got >= 0 && !data.eq.includes(ch) && data.eq.length < 3) data.eq.push(ch);
   save(); run.set(null); Object.assign(G.ui, { sel: 0, drag: null, aiming: false, aim: null }); U.hint(); snd.setMood('home'); snd.play(o.win ? 'win' : 'lose'); if (o.win) for (let i = 0; i < 6; i++) setTimeout(() => G.sim === s && G.view.burst((Math.random() - 0.5) * 5, 2, (Math.random() - 0.5) * 6, ['#ffd23f', '#ff7fb8', '#7fe0ff', '#9cf04a'], 40, { v: 3, up: 4, l: 1.3, s: 0.3, k: [12, 2, 0] }), i * 160);
   setTimeout(() => { if (G.sim !== s) return; if (level() > lv0) U.toast(_t`레벨 업! 이제 Lv.${level()}, 내 캐릭터가 더 세졌어요.`, 2600); if (!s.endless && !day && o.win && id < EPISODES.length - 1 && !data.stars.normal[id + 1]) U.pick = id + 1; const E = s.stage, show = () => G.sim === s && U.result(r, got, was); if (o.win && !day && E.end && data.opt.story && !data.seen['z' + id]) U.talk(E.end, () => { data.seen['z' + id] = 1; save(); show(); }); else show(); }, o.win ? 1200 : 700);

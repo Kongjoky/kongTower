@@ -68,7 +68,7 @@ def a3(P):
     m=mat('#d8263c',.28,.05);d=mat('#8a1230',.35);g=mat(G,.2,.12,metal=.35);b=P(1,0);shell(b,[(.264,.2),(.27,.28),(.265,.37),(.232,.435),(.18,.48)],m)
     for j,(z,r,n) in enumerate(((.25,.272,7),(.315,.274,6),(.38,.262,7))):
         for i in range(n):a=-pi/2+(i-(n-1)/2)*.3;b.ball((r*.93*math.cos(a),r*1.03*math.sin(a),z),.042,[d,m][(i+j)%2],(1,.62,.95),seg=8)
-    b.tor((0,0,.205),.264,.028,g,sc=(.92,1.02,1),seg=26);b.flat(heart(.05),0,.03,mat('#ffef6a',.15,1.0),rot=F,loc=(0,-.298,.262));b.tor((0,0,.478),.165,.02,g,seg=22)
+    b.tor((0,0,.205),.264,.028,g,sc=(.92,1.02,1),seg=26);b.ball((0,-.302,.255),.04,mat('#ffb020',.08,.8),(1,.55,1.1),seg=12);b.tor((0,-.3,.255),.044,.011,g,rot=F,sc=(1,1.1,1),seg=16);b.tor((0,0,.478),.165,.02,g,seg=22)
     def pad(b,s):
         b.ball((s*.21,-.0,.455),.118,m,(1,1.02,.74),seg=18);b.tor((s*.225,-.0,.42),.114,.018,g,rot=(0,s*.25,0),seg=20)
         for y,l in((-.05,.1),(.0,.14),(.05,.1)):b.cyl((s*.245,y,.55),.03,l,g,r2=0,rot=(0,s*.55,0),seg=8,bev=0)
@@ -197,11 +197,11 @@ def export(name,parts,ch=True):
             e.to_mesh_clear()
     V=np.array(V,float);n=len(V);P=V[:,:3];s=float(abs(P).max());N=V[:,3:6];N=N/np.maximum(1e-6,abs(N).sum(1,keepdims=True));x,y,z=N.T;neg=z<0
     ox=np.where(neg,(1-abs(y))*np.where(x>=0,1,-1),x);oy=np.where(neg,(1-abs(x))*np.where(y>=0,1,-1),y)
-    out=np.round(P/s*32767).astype('<i2').T.tobytes()+np.round(np.stack([ox,oy])*127).astype('i1').tobytes()+V[:,6:9].astype('u1').T.tobytes()+V[:,9:13].astype('u1').T.tobytes()+np.stack([V[:,13],V[:,13]]).astype('u1').tobytes()+np.zeros(n,'u1').tobytes()+np.array(I,'<u2').tobytes()
+    out=(np.round(P/s*4095)*8).astype('<i2').T.tobytes()+np.clip(np.round(np.stack([ox,oy])*42)*3,-126,126).astype('i1').tobytes()+V[:,6:9].astype('u1').T.tobytes()+V[:,9:13].astype('u1').T.tobytes()+np.stack([V[:,13],V[:,13]]).astype('u1').tobytes()+np.zeros(n,'u1').tobytes()+np.diff(np.array(I,int),prepend=0).astype('<i2').tobytes()
     if ch:out+=V[:,14].astype('u1').tobytes()
     if len(out)%2:out+=b'\0'
-    assert n<65000;print(name,'verts',n,'tris',len(I)//3,'y %.2f~%.2f'%(P[:,1].min(),P[:,1].max()),flush=True)
-    return out,dict(n=n,t=len(I)//3,s=round(s,5),raw=1,h=round(float(P[:,1].max()),3),p={}),P
+    assert n<32000;print(name,'verts',n,'tris',len(I)//3,'y %.2f~%.2f'%(P[:,1].min(),P[:,1].max()),flush=True)
+    return out,dict(n=n,t=len(I)//3,s=round(s*32767/32760,5),h=round(float(P[:,1].max()),3),p={}),P
 if __name__=='__main__':
     only=sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else [];blob=b'';M={};Q={}
     for name,f in [*PARTS.items(),*TW.items()]:

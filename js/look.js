@@ -32,9 +32,10 @@ export const PRICES = Object.fromEntries(SLOTS.flatMap((s, i) => (s.list && !s.o
 export function cleanLook(a, who) { const l = SLOTS.map((s, i) => { const v = Array.isArray(a) ? +a[i] : DEFAULT[i]; return Number.isInteger(v) && v >= 0 && v < size(s) && !lockOf(i, v, who) ? v : DEFAULT[i]; }), K = RACES[l[14]].skins; if (!K.includes(l[0])) l[0] = K[Math.min(1, K.length - 1)]; return l; }
 // 판에서 쓰는 값으로: 공격, 특기 둘, 필살기
 export const power = l => ({ ab: l[10], sp: l[11], sp2: l[12] && l[12] - 1 !== l[11] ? l[12] - 1 : null, ul: l[13], rc: l[14] });
+const BACK = ['g_c8', 'g_c9']; // 날개나 배낭 모양이라 다른 등 장식과 함께 쓸 수 없는 망토
 // g는 보이는 장비. 장비 모자와 망토가 있으면 장식 모자와 등짐은 벗는다
 export function build(L, g) {
-  const it = i => (g?.[i] ? GEAR[i].items[g[i] - 1].part : ''), hat = it(0) || HATS[L[7]][0], bk = BACKS[L[9]][0], back = it(3) && ['b_cape', 'b_pack'].includes(bk) ? '' : bk, parts = ['base', WEARS[L[4]][0], ARMS[L[8]][0], ...[hat, back, RACES[L[14]].part, ...[1, 2, 3, 4, 5].map(it)].filter(Boolean)]; if (hat !== 't_hood') parts.push(HAIRS[L[2]][0]);
+  const it = i => (g?.[i] ? GEAR[i].items[g[i] - 1].part : ''), hat = it(0) || HATS[L[7]][0], bk = BACKS[L[9]][0], back = it(3) && (['b_cape', 'b_pack'].includes(bk) || BACK.includes(it(3))) ? '' : bk, parts = ['base', WEARS[L[4]][0], it(6) || ARMS[L[8]][0], ...[hat, back, RACES[L[14]].part, ...[1, 2, 3, 4, 5, 7, 8].map(it)].filter(Boolean)]; if (hat !== 't_hood') parts.push(HAIRS[L[2]][0]);
   return { parts, pal: { 1: SKINS[L[0]], 2: HAIRC[L[3]], 3: DYES[L[5]], 4: DYES[L[6]] }, cap: !!it(0), float: back === 'b_fly' || back === 'b_angel', sc: RACES[L[14]].sc };
 }
 // 경험치는 지금까지 모은 별가루 전부. 레벨이 오를수록 조금씩 더 든다
