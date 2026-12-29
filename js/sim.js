@@ -110,7 +110,7 @@ export class Sim {
   towerAt(c) { return this.tws.find(T => T.cell === c); }
   pow(T) { return TOWER_POW[T.lv - 1] * (T.cell ? TOWER_SIDE : 1); }
   tsum() { const o = this.sum = { atkAll: 0, spdAll: 0, gold: 0, star: 0, coin: 0 }; for (const T of this.tws) { const D = TOWERS[T.k], p = this.pow(T); for (const k of ['atkAll', 'spdAll', 'gold', 'star']) o[k] += (D[k] || 0) * p; o.coin += p * (D.gold || 0) / 12; } o.star = Math.min(75, o.star); }
-  towerCost(i) { const T = this.tws[i]; return T && T.lv < TOWER_MAX ? TOWER_UP[T.lv - 1] * (T.cell ? 0.5 : 1) : 0; }
+  towerCost(i) { const T = this.tws[i]; return T && T.lv < TOWER_MAX ? TOWER_UP[T.lv - 1] : 0; }
   upTower(i) { const T = this.tws[i], c = this.towerCost(i); if (this.over || !c) return; if (this.gold < c) return this.fail('gold'); this.gold -= c; T.lv++; this.tsum(); if (TOWERS[T.k].life) { this.lives++; this.maxLives++; } this.ev('twup', { i, lv: T.lv }); return true; }
   moveTower(i, cell) {
     const T = this.tws[i]; if (!T?.cell || this.over || !this.cellSet.has(cell) || cell === T.cell) return; const h = this.heroAt(cell), o = this.towerAt(cell), from = T.cell, put = (q, c) => { q.cell = c; [q.x, q.z] = c.split(',').map(Number); };

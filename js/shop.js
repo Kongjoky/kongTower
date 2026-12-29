@@ -66,7 +66,7 @@ export const TOWERS = [
 ]; for (const T of TOWERS) T.cash ??= null;
 // 직접 만든 친구: 다섯까지. 자리의 공격과 레벨을 물려받고, 성격 하나를 더한다
 // 한 판에 탑을 다섯까지 세운다. 첫 탑은 별등대 자리, 나머지는 작은 탑이라 힘이 20%다. 판에서 금화로 별을 올린다
-export const TOWER_MAX = 5, TOWER_POW = [1, 1.12, 1.24, 1.36, 1.5], TOWER_UP = [60, 100, 160, 240], TOWER_SIDE = 0.2;
+export const TOWER_MAX = 5, TOWER_POW = [1, 1.12, 1.24, 1.36, 1.5], TOWER_UP = [90, 180, 320, 520], TOWER_SIDE = 0.2;
 export const cleanTowers = a => [...new Set((Array.isArray(a) ? a : a ? [a] : []).map(Number))].filter(i => i > 0 && TOWERS[i]).slice(0, TOWER_MAX);
 export const MADE_MAX = 5, MADE_COST = [500, 2000, 4000, 8000, 12000];
 export const TRAITS = [
