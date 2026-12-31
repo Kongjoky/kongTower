@@ -22,7 +22,7 @@ export const SETS = [
   { name: _t('용'), color: '#d8501e', stat: ['atk'], v: [5, 9, 16] },
   { name: _t('은하'), color: '#7a4ae0', stat: ['atk', 'spd', 'rng'], v: [3, 6, 10] },
 ]; export const SETN = [3, 6, 9];
-export const STATS = { atk: _t('내 공격력'), spd: _t('내 공격 속도'), rng: _t('내 사거리'), ult: _t('필살기 충전'), crit: _t('급소 확률'), help: _t('옆 친구 공격력'), team: _t('모두의 공격력'), gold: _t('금화'), dust: _t('별가루 보상') };
+export const STATS = { atk: _t('내 공격력'), spd: _t('내 공격 속도'), rng: _t('내 사거리'), ult: _t('필살기 충전'), crit: _t('크리티컬 확률'), help: _t('옆 친구 공격력'), team: _t('모두의 공격력'), gold: _t('금화'), dust: _t('별가루 보상') };
 // 장비: 저장되는 순서와 같다. 새 물건과 새 자리는 늘 맨 뒤에 붙인다. it(이름, 값, 힘, 세트, 갑옷이 더해 주는 목숨)
 const it = (name, cost, v, set = -1, life = 0) => ({ name, cost, v, set, life });
 export const GEAR = [

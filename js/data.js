@@ -106,12 +106,45 @@ export const ULTS = [
   { name: _t('되돌리기 바람'), icon: 'moon', lv: 16, cd: 50, desc: _t('모든 적을 왔던 길로 두 칸 밀어내요. 큰 적은 조금만 밀려요.') },
   { name: _t('등대의 빛'), icon: 'sun', lv: 20, cd: 60, desc: _t('목숨 2를 되살리고, 5초 동안 적이 받는 피해가 20% 늘어요.') },
 ];
+// 친구 능력 훈련: 친구마다 올릴 수 있는 것이 다르다. c는 값 [처음, 늘어나는 만큼]
+export const SKILLS = {
+  atk: { name: _t('힘'), icon: 'sword', color: '#d8486a', c: [40, 26], desc: v => _t`공격력 +${v}%` },
+  spd: { name: _t('공격 속도'), icon: 'bolt', color: '#d8860f', c: [50, 32], desc: v => _t`공격이 ${v}% 빨라져요` },
+  rng: { name: _t('사거리'), icon: 'eye', color: '#3a8ad0', c: [50, 40], desc: v => _t`사거리 +${v}%` },
+  crit: { name: _t('크리티컬'), icon: 'target', color: '#c84ab8', c: [50, 36], desc: v => _t`${v}% 확률로 2.5배 피해` },
+  multi: { name: _t('두 알 쏘기'), icon: 'leaf', color: '#3f9a34', c: [70, 50], desc: v => _t`${v}% 확률로 콩알을 하나 더 쏴요` },
+  area: { name: _t('넓게'), icon: 'fire', color: '#e0602a', c: [70, 46], desc: v => _t`공격이 닿는 넓이 +${v}%` },
+  slow: { name: _t('더 꽁꽁'), icon: 'snow', color: '#2f8fd8', c: [70, 46], desc: v => _t`맞은 적이 ${v}% 더 느려져요` },
+  chill: { name: _t('얼음 깨기'), icon: 'shard', color: '#4a6ad8', c: [60, 42], desc: v => _t`느려진 적에게 주는 피해 +${v}%` },
+  aura: { name: _t('응원'), icon: 'sun', color: '#d8a010', c: [70, 50], desc: v => _t`옆 친구가 ${v}% 더 빨라져요` },
+  boss: { name: _t('두목 사냥'), icon: 'crown', color: '#b8761a', c: [60, 42], desc: v => _t`대장과 두목에게 주는 피해 +${v}%` },
+  chain: { name: _t('튀는 번개'), icon: 'bolt', color: '#7a4ad8', c: [300, 500], desc: v => _t`번개가 ${v}번 더 튀어요` },
+  stun: { name: _t('비틀비틀'), icon: 'rock', color: '#9a6430', c: [70, 46], desc: v => _t`적이 멈출 확률 +${v}%` },
+  push: { name: _t('멀리 밀기'), icon: 'moon', color: '#d84a98', c: [70, 48], desc: v => _t`${v}% 더 멀리 밀어내요` },
+  life: { name: _t('오래 남기'), icon: 'wind', color: '#1f9a8a', c: [70, 46], desc: v => _t`회오리가 ${v}초 더 남아요` },
+  trap: { name: _t('오래 가두기'), icon: 'drop', color: '#2a7ae0', c: [70, 46], desc: v => _t`${v}초 더 가둬요` },
+  pop: { name: _t('펑 터지기'), icon: 'meteor', color: '#4a5ae0', c: [60, 42], desc: v => _t`물방울이 터질 때 피해 +${v}%` },
+};
+// [무엇, 한 단계의 힘, 끝 단계]
+export const HT = {
+  kong: [['spd', 2, 15], ['atk', 2.5, 20], ['multi', 2.5, 12], ['crit', 1.2, 12], ['rng', 1, 10]],
+  ria: [['atk', 3, 20], ['area', 2, 14], ['spd', 1.2, 12], ['rng', 1.5, 10], ['crit', 0.8, 12]],
+  jumi: [['slow', 0.8, 14], ['chill', 3, 14], ['spd', 1.6, 15], ['atk', 2, 20], ['rng', 1.2, 12]],
+  kaun: [['aura', 0.7, 14], ['atk', 2.5, 20], ['boss', 3, 14], ['crit', 1.2, 14], ['rng', 1.2, 12]],
+  rua: [['chain', 1, 3], ['atk', 2.5, 20], ['spd', 1.6, 15], ['crit', 1, 14], ['rng', 1, 10]],
+  geon: [['atk', 3, 20], ['stun', 1.2, 14], ['area', 1.4, 12], ['boss', 3, 14], ['spd', 1.2, 12]],
+  mira: [['push', 4, 14], ['spd', 1.6, 15], ['atk', 2, 20], ['rng', 1.5, 12], ['crit', 1, 12]],
+  soon: [['atk', 2.5, 20], ['life', 0.1, 14], ['area', 2, 14], ['spd', 1.4, 14], ['rng', 1.2, 10]],
+  ruri: [['trap', 0.04, 14], ['pop', 5, 14], ['atk', 2.5, 20], ['spd', 1.5, 14], ['rng', 1.2, 10]],
+};
+export const skillPrice = (s, l) => SKILLS[s].c[0] + SKILLS[s].c[1] * l, skillVal = (up, l) => Math.round(up * l * 100) / 100;
+export const cleanHt = d => Object.fromEntries(Object.entries(HT).map(([k, L]) => [k, L.map(([, , mx], i) => { const v = Math.floor(+d?.[k]?.[i]); return v > 0 ? Math.min(mx, v) : 0; })]));
 // 내 캐릭터 훈련: 별가루로 조금씩 오래 키운다. up은 한 단계의 힘, max는 끝 단계, c는 값 [처음, 늘어나는 만큼]
 export const TRAIN = [
   { id: 'atk', name: _t('힘'), icon: 'sword', up: 1.2, max: 40, c: [60, 40], desc: v => _t`내 공격력 +${v}%` },
   { id: 'spd', name: _t('빠르기'), icon: 'bolt', up: 0.7, max: 30, c: [60, 40], desc: v => _t`내 공격 속도 +${v}%` },
   { id: 'rng', name: _t('눈썰미'), icon: 'eye', up: 0.7, max: 20, c: [60, 50], desc: v => _t`내 사거리 +${v}%` },
-  { id: 'crit', name: _t('급소 보기'), icon: 'target', up: 0.4, max: 25, c: [60, 50], desc: v => _t`${v}% 확률로 2.5배 피해` },
+  { id: 'crit', name: _t('크리티컬'), icon: 'target', up: 0.4, max: 25, c: [60, 50], desc: v => _t`${v}% 확률로 2.5배 피해` },
   { id: 'ult', name: _t('기운'), icon: 'meteor', up: 0.7, max: 30, c: [60, 40], desc: v => _t`필살기가 ${v}% 빨리 차요` },
   { id: 'gold', name: _t('주머니'), icon: 'coin', up: 4, max: 20, c: [60, 50], desc: v => _t`시작 금화 +${v}` },
 ];
@@ -272,6 +305,7 @@ export const RULES = {
   metaGain: 0.05, metaSoft: 30, metaGain2: 0.02, metaMax: 60, // 30레벨부터는 별빛 레벨: 조금씩 오래 자란다
 };
 export const DIFFS = {
+  easy: { name: _t('쉬움'), hp: 0.55, reward: 0.6 },
   normal: { name: _t('보통'), hp: 1, reward: 1 },
   hard: { name: _t('어려움'), hp: 1.4, reward: 1.8 },
 };
@@ -288,7 +322,7 @@ export const CARDS = [
   { id: 'gate', name: _t('튼튼한 등대'), rar: 0, max: 2, icon: 'heart', desc: _t('목숨이 6 늘어요.') },
   { id: 'shard', name: _t('별조각 주머니'), rar: 0, max: 3, icon: 'shard', desc: _t('별조각 3개를 바로 받아요.') },
   { id: 'study', name: _t('약점 연구'), rar: 1, max: 2, icon: 'target', desc: _t('약점 공격의 피해가 1.5배에서 1.8배로 늘어요.') },
-  { id: 'crit', name: _t('급소 찌르기'), rar: 1, max: 2, icon: 'target', desc: _t('12% 확률로 2.5배 피해를 줘요.') },
+  { id: 'crit', name: _t('크리티컬 연습'), rar: 1, max: 2, icon: 'target', desc: _t('12% 확률로 2.5배 피해를 줘요.') },
   { id: 'hunter', name: _t('두목 사냥꾼'), rar: 1, max: 2, icon: 'crown', desc: _t('두목과 정령에게 주는 피해가 40% 늘어요.') },
   { id: 'cold', name: _t('꽁꽁 약점'), rar: 1, max: 2, icon: 'snow', desc: _t('느려진 적이 피해를 20% 더 받아요.') },
   { id: 'ember', name: _t('번지는 불씨'), rar: 1, max: 1, icon: 'fire', desc: _t('리아에게 쓰러진 적이 터지며 주변에 피해를 줘요.') },
