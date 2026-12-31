@@ -68,7 +68,7 @@ export function waveInfo(stage, w, K = HERO_KEYS) {
   const e = Math.floor(r() * 5), f = (e + 1 + Math.floor(r() * 4)) % 5;
   return { w, groups: g, title, weak: w >= 3 ? K[e] : null, resist: w >= 6 ? K[f] : null };
 }
-export const waveHp = (stage, w, diff = 'normal') => R.baseHp * Math.pow(stage.gr || R.growth, Math.min(w, 20) - 1) * Math.pow(1.17, Math.max(0, w - 20)) * stage.hp * (diff === 'hard' && stage.hm ? stage.hm : DIFFS[diff].hp);
+export const waveHp = (stage, w, diff = 'easy') => R.baseHp * Math.pow(stage.gr || R.growth, Math.min(w, 20) - 1) * Math.pow(1.17, Math.max(0, w - 20)) * stage.hp * ((diff === 'hard' ? stage.hm : diff === 'normal' ? stage.nm : 0) || DIFFS[diff].hp);
 
 // 사람마다 따로 갖는 값. 혼자 할 때는 P[0] 하나뿐이고, 늘 '지금 사람'(cur)의 값을 읽고 쓴다
 const OWN = ['gold', 'goldF', 'shards', 'train', 'cards', 'summons', 'trials', 'trialCd', 'charge', 'offer', 'offT', 'specAsk', 'cardFor', 'callNext', 'meta', 'relics', 'sends', 'sendCd', 'me', 'ultCd', 'tt', 'tm'];
@@ -77,7 +77,7 @@ const hardMeta = m => { const v = Math.floor(HERO_KEYS.reduce((s, k) => s + (m?.
 const GS = new WeakMap(), HS = new WeakMap(); // 장비 힘의 합은 한 번만 셈한다
 export class Sim {
   // mode: solo(혼자), coop(둘이 한 판을 함께), vs(각자 판에서 겨루기)
-  constructor({ stage = 0, endless = false, diff = 'normal', meta = {}, relics = {}, seed = 1, mode = 'solo', players, me = null, daily = null, kit = {}, rush = false, wx = 0 } = {}) {
+  constructor({ stage = 0, endless = false, diff = 'easy', meta = {}, relics = {}, seed = 1, mode = 'solo', players, me = null, daily = null, kit = {}, rush = false, wx = 0 } = {}) {
     this.mode = mode; this.live = mode !== 'solo'; this.P = (players || [{ meta, relics, me, tt: kit.tt, tm: kit.tm }]).map((q, i) => ({ i, tt: { ...q.tt }, tm: cleanTeam(q.tm), me: q.me ? { ...q.me } : null, gold: 0, goldF: 0, offer: null, offT: 0, specAsk: [], callNext: false, cardFor: 0, sends: 0, sendCd: 0, ultCd: 15, meta: { ...hardMeta(q.meta), ...q.meta }, relics: { ...q.relics } })); this.cur = this.P[0];
     if (mode === 'vs') endless = true; this.stageIndex = stage; this.endless = endless; this.rush = !!rush && endless && mode !== 'vs'; this.wx = WEATHER[wx] ? wx : 0; this.wk = mode === 'vs' ? HERO_KEYS : this.P[0].tm.slice(0, 5); this.diff = diff; this.seed = seed;
     this.stage = mode === 'vs' ? { ...ENDLESS, ...VERSUS, name: _t('겨루기'), world: EPISODES[stage].world, theme: EPISODES[stage].theme, no: EPISODES[stage].no, paths: EPISODES[stage].paths, blocked: EPISODES[stage].blocked, cols: EPISODES[stage].cols, rows: EPISODES[stage].rows, tiles: EPISODES[stage].tiles, pads: EPISODES[stage].pads } : endless ? (this.rush ? BOSSRUSH : ENDLESS) : daily ? { ...EPISODES[stage], mod: daily, hp: EPISODES[stage].hp * DAILY.hp } : EPISODES[stage]; this.daily = daily; const mod = this.mod = this.stage.mod; this.waves = endless ? 0 : this.stage.waves; this.waveMax = mode === 'vs' ? VERSUS.every : mod === 'rush' ? 18 : this.rush ? 40 : R.waveMax;
@@ -119,8 +119,8 @@ export class Sim {
     if (h && h.o !== this.cur.i) return; put(T, cell); if (h) this.place(h, from); if (o) put(o, from); this.dirty(); this.ev('twmove', { i }); return true;
   }
   get W() { return WEATHER[this.wx]; }
-  get keys() { if (this.mode === 'vs') return HERO_KEYS; const n = teamSize(this.diff, this.stage.six), t = this.tm; if (t.cut !== n) { Object.defineProperty(t, 'cut', { value: n, writable: true, configurable: true, enumerable: false }); Object.defineProperty(t, 'on', { value: t.slice(0, n), writable: true, configurable: true, enumerable: false }); } return t.on; }
-  // 여섯 명이면 1, 여덟 명이면 3. 식구가 많을수록 자리와 짝 운을 조금 더 준다
+  get keys() { if (this.mode === 'vs') return HERO_KEYS; const n = teamSize(this.diff), t = this.tm; if (t.cut !== n) { Object.defineProperty(t, 'cut', { value: n, writable: true, configurable: true, enumerable: false }); Object.defineProperty(t, 'on', { value: t.slice(0, n), writable: true, configurable: true, enumerable: false }); } return t.on; }
+  // 일곱 명이면 2, 아홉 명이면 4. 식구가 많을수록 자리와 짝 운을 조금 더 준다
   get extra() { return this.keys.length - 5; }
   // 막사 자리를 차지하는 친구들. 내 캐릭터는 세지 않는다
   crew() { return this.mine().filter(h => h.kind !== 'me'); }
@@ -463,9 +463,10 @@ export class Sim {
   finish(win) { this.over = { win, stars: win ? (this.lives >= this.maxLives * 0.85 ? 3 : this.lives >= this.maxLives * 0.45 ? 2 : 1) : 0, wave: this.wave }; this.ev(win ? 'win' : 'lose', {}); }
   reward() { if (!this.over) return 0; const full = 120 + 22 * this.stageIndex, b = this.endless ? this.wave * (this.rush ? 40 : 22) : this.over.win ? full * (0.7 + 0.1 * this.over.stars) : full * 0.45 * Math.max(0, this.wave - 1) / this.waves; return Math.round(b * DIFFS[this.diff].reward); }
   // 웨이브가 시작될 때 이어하기용으로 저장
-  snapshot() { this.saved = { v: 2, stage: this.stageIndex, endless: this.endless, rush: this.rush, wx: this.wx, daily: this.daily, me: this.me, diff: this.diff, seed: this.seed, rs: this.r.state(), wave: this.wave, gold: this.gold, shards: this.shards, lives: this.lives, maxLives: this.maxLives, train: { ...this.train }, cards: { ...this.cards }, summons: this.summons, trials: this.trials, kills: this.kills, charge: this.charge, cardFor: this.cardFor || 0, trialCd: this.trialCd, ultCd: this.ultCd, relics: { ...this.relics }, kit: { tws: this.tws.map(T => [T.k, T.lv, T.cell]), tt: { ...this.tt }, tm: [...this.tm] }, heroes: this.heroes.map(h => [h.kind, h.tier, h.cell, h.spec, h.aim]) }; this.ev('snap', {}); }
+  snapshot() { this.saved = { v: 2, dv: 2, stage: this.stageIndex, endless: this.endless, rush: this.rush, wx: this.wx, daily: this.daily, me: this.me, diff: this.diff, seed: this.seed, rs: this.r.state(), wave: this.wave, gold: this.gold, shards: this.shards, lives: this.lives, maxLives: this.maxLives, train: { ...this.train }, cards: { ...this.cards }, summons: this.summons, trials: this.trials, kills: this.kills, charge: this.charge, cardFor: this.cardFor || 0, trialCd: this.trialCd, ultCd: this.ultCd, relics: { ...this.relics }, kit: { tws: this.tws.map(T => [T.k, T.lv, T.cell]), tt: { ...this.tt }, tm: [...this.tm] }, heroes: this.heroes.map(h => [h.kind, h.tier, h.cell, h.spec, h.aim]) }; this.ev('snap', {}); }
   static load(s, meta, me) {
     if (s.v !== 2) s = { ...s, stage: [4, 9, 19, 24, 29, 39][s.stage] ?? 0 }; // 여섯 맵이던 때의 저장
+    if (!s.dv) s = { ...s, diff: s.diff === 'hard' ? 'normal' : 'easy' }; // 난이도가 셋으로 바뀌기 전의 저장
     const g = new Sim({ stage: s.stage, endless: s.endless, diff: s.diff, meta, relics: s.relics, seed: s.seed, me: s.me || me, daily: s.daily, rush: s.rush, wx: s.wx, kit: { ...s.kit, tws: (s.kit?.tws || (s.kit?.tw ? [s.kit.tw] : [])).map(q => (Array.isArray(q) ? q[0] : q)), tm: s.kit?.tm || (s.kit?.sx ? [...HERO_KEYS, s.kit.sx] : null) } }); g.heroes = []; if (s.kit?.tws) g.setTowers(s.kit.tws.filter(q => TOWERS[q[0]])); g.nid = 1; g.r.set(s.rs);
     for (const k of ['shards', 'lives', 'maxLives', 'summons', 'trials', 'kills', 'charge', 'cardFor', 'trialCd']) g[k] = +s[k] || 0; g.ultCd = s.ultCd ?? 15; g.train = { ...g.train, ...s.train }; g.cards = { ...s.cards };
     for (const [k, t, c, sp, aim] of s.heroes) if ((k !== 'me' && HEROES[k]) || DUOS[k] || (k === 'me' && g.me)) { const h = g.add(k, t, g.cellSet.has(c) && !g.heroAt(c) && !g.towerAt(c) ? c : null, 'load'); if (!h) continue; h.spec = sp; h.aim = aim || 0; } g.r.set(s.rs); if (g.me && !g.heroes.some(h => h.kind === 'me')) { g.wave = s.wave; g.addMe(); } g.specAsk = g.heroes.filter(h => HEROES[h.kind] && h.kind !== 'me' && h.tier >= 4 && h.spec == null).map(h => h.id);

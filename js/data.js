@@ -6,8 +6,8 @@ export const thumb = c => `img/t${c < 8 ? c : c + 1}.webp`;
 export const mapNo = i => (i === 'endless' || i === 'rush' ? 60 : i < 60 ? i : i + 1); // 맵 그림 번호. e60은 끝없는 밤이 쓴다
 export const COLS = 7, ROWS = 10; // 기본 맵 크기. 7장부터는 편마다 cols, rows가 따로 있다
 export const HERO_KEYS = ['kong', 'ria', 'jumi', 'kaun', 'rua'], HARD_KEYS = ['geon', 'mira', 'soon', 'ruri'], ALL_KEYS = [...HERO_KEYS, ...HARD_KEYS]; // HARD_KEYS는 나중에 온 친구들. 레벨을 따로 적어 두는 것만 다르다
-// 우리 팀: 아홉 친구를 세운 순서. 보통은 앞의 다섯(20장부터 여섯), 어려움은 앞의 여덟이 싸운다
-export const TEAM = { normal: 5, six: 6, hard: 8 }, teamSize = (diff, six) => (diff === 'hard' ? TEAM.hard : six ? TEAM.six : TEAM.normal);
+// 우리 팀: 아홉 친구를 세운 순서. 쉬움은 앞의 다섯, 보통은 앞의 일곱, 어려움은 아홉이 모두 싸운다
+export const TEAM = { easy: 5, normal: 7, hard: 9 }, teamSize = diff => TEAM[diff] || TEAM.easy;
 export const cleanTeam = a => { const L = [...new Set(Array.isArray(a) ? a.filter(k => ALL_KEYS.includes(k)) : [])]; return [...L, ...ALL_KEYS.filter(k => !L.includes(k))]; };
 
 export const HEROES = {
@@ -325,9 +325,9 @@ export const RULES = {
   metaGain: 0.05, metaSoft: 30, metaGain2: 0.02, metaMax: 80, // 30레벨부터는 별빛 레벨: 조금씩 오래 자란다
 };
 export const DIFFS = {
-  easy: { name: _t('쉬움'), hp: 0.55, reward: 0.6 },
-  normal: { name: _t('보통'), hp: 1, reward: 1 },
-  hard: { name: _t('어려움'), hp: 1.6, reward: 2.4, spd: 1.06, power: 5 },
+  easy: { name: _t('쉬움'), hp: 1, reward: 1 }, // 친구 레벨만 올려도 별 하나둘로 깬다
+  normal: { name: _t('보통'), hp: 1.8, reward: 1.8, spd: 1.03 }, // 자리를 잘 고르고 기본 장비와 탑이 있어야 한다. 몇 배로 센지는 편마다 다르다(episodes.js의 nm)
+  hard: { name: _t('어려움'), hp: 4, reward: 3, spd: 1.06, power: 5 }, // 고급 장비와 고급 탑까지 있어야 한다(hm)
 };
 export const metaCost = l => 40 + 25 * l, metaUp = l => 1 + RULES.metaGain * Math.min(l, RULES.metaSoft) + RULES.metaGain2 * Math.max(0, l - RULES.metaSoft);
 

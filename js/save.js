@@ -8,12 +8,13 @@ const num = v => (Number.isFinite(+v) && +v > 0 ? Math.floor(+v) : 0), obj = v =
 const zeros = () => Array(N).fill(0), DK = ['easy', 'normal', 'hard'];
 // 우리 팀의 첫 순서. 건과 루리가 여섯째와 일곱째에 서고, 맨 끝 한 명은 쉰다
 const TM0 = [...HERO_KEYS, 'geon', 'ruri', 'mira', 'soon'];
-const blank = () => ({ v: 2, earned: 0, lv: Object.fromEntries(HERO_KEYS.map(k => [k, 0])), hl: Object.fromEntries(HARD_KEYS.map(k => [k, 0])), hp: 0, me: { l: [...DEFAULT], on: 0, own: {}, tr: TRAIN.map(() => 0), ti: 0, g: GEAR.map(() => 0), sg: 1 }, tws: [], tm: [...TM0], rs: 0, mk: [], team: {}, mkn: 0, sh: 1, cum: {}, fe: {}, dc: { d: '', e: 0, m: '', n: 0, ok: 0 }, ht: cleanHt(null), stars: { easy: zeros(), normal: zeros(), hard: zeros() }, best: 0, bestR: 0, seen: {}, tut: 0, eq: [], day: { d: '', p: {}, got: {} }, idle: 0, opt: { s: true, m: true, dmg: true, story: true, chat: true, speed: 1, diff: 'normal' } });
+const blank = () => ({ v: 2, dv: 2, earned: 0, lv: Object.fromEntries(HERO_KEYS.map(k => [k, 0])), hl: Object.fromEntries(HARD_KEYS.map(k => [k, 0])), hp: 0, me: { l: [...DEFAULT], on: 0, own: {}, tr: TRAIN.map(() => 0), ti: 0, g: GEAR.map(() => 0), sg: 1 }, tws: [], tm: [...TM0], rs: 0, mk: [], team: {}, mkn: 0, sh: 1, cum: {}, fe: {}, dc: { d: '', e: 0, m: '', n: 0, ok: 0 }, ht: cleanHt(null), stars: { easy: zeros(), normal: zeros(), hard: zeros() }, best: 0, bestR: 0, seen: {}, tut: 0, eq: [], day: { d: '', p: {}, got: {} }, idle: 0, opt: { s: true, m: true, dmg: true, story: true, chat: true, speed: 1, diff: 'easy' } });
 const OLD = [4, 9, 19, 24, 29, 39]; // 여섯 맵이던 때의 맵이 지금 몇 번째 편인지
 export function clean(d) {
   const b = blank(); if (!d || typeof d !== 'object') return b; b.earned = num(d.earned); b.best = num(d.best); b.bestR = num(d.bestR); b.tut = num(d.tut); b.idle = num(d.idle);
   for (const k of HERO_KEYS) b.lv[k] = Math.min(RULES.metaMax, num(d.lv?.[k])); { const avg = Math.floor(HERO_KEYS.reduce((s, k) => s + b.lv[k], 0) / HERO_KEYS.length); for (const k of HARD_KEYS) b.hl[k] = Math.min(RULES.metaMax, d.hl && k in d.hl ? num(d.hl[k]) : avg + num(d.hx?.[k])); } b.hp = num(d.hp);
   b.ht = cleanHt(d.ht); for (const m of DK) { const a = Array.isArray(d.stars?.[m]) ? d.stars[m] : []; if (d.v === 2) b.stars[m] = b.stars[m].map((_, i) => Math.min(3, num(a[i]))); else OLD.forEach((e, i) => { b.stars[m][e] = Math.min(3, num(a[i])); }); }
+  if (d.dv !== 2) { const { easy, normal, hard } = b.stars; b.stars = { easy: normal.map((v, i) => Math.max(v, easy[i])), normal: hard, hard: zeros() }; } // 2026년 끝날, 보통이 쉬움으로, 어려움이 보통으로 바뀌었다. 모은 별도 그대로 옮긴다
   b.me = { l: cleanLook(d.me?.l), on: d.me?.on ? 1 : 0, own: Object.fromEntries(Object.keys(obj(d.me?.own)).filter(k => PRICES[k]).map(k => [k, d.me.own[k] === 2 ? 2 : d.me.own[k] < 0 ? Math.floor(d.me.own[k]) : 1])), tr: TRAIN.map((t, i) => Math.min(t.max, num(d.me?.tr?.[i]))), ti: num(d.me?.ti), g: cleanGear(d.me?.g), sg: d.me?.sg === 0 ? 0 : 1 }; if (!d.sh && d.me?.on) for (const i of [2, 4, 7, 8, 9]) { const k = ownKey(i, b.me.l[i]); if (PRICES[k] && !b.me.own[k]) b.me.own[k] = 2; } // 별로 열던 꾸미기를 사는 것으로 바꿀 때, 입고 있던 것은 선물로 준다(2)
   b.me.g = b.me.g.map((v, i) => (v && b.me.own['g_' + GEAR[i].items[v - 1].id] ? v : 0)); b.tws = cleanTowers(d.tws ?? d.tw).filter(i => b.me.own['tw' + i]); b.rs = Math.min(RELIC_SLOTS, num(d.rs)); b.tm = cleanTeam(Array.isArray(d.tm) ? d.tm : HARD_KEYS.includes(d.sx) ? [...HERO_KEYS, d.sx, ...TM0.slice(5)] : TM0);
   b.mk = (Array.isArray(d.mk) ? d.mk : []).slice(0, MADE_MAX).map(q => ({ n: String(q?.n ?? '').replace(/[^\p{L}\p{N} _.!?~-]/gu, '').slice(0, 10), l: cleanLook(q?.l), t: TRAITS[q?.t] ? +q.t : 0 })); b.mkn = Math.max(b.mk.length, Math.min(MADE_MAX, num(d.mkn))); for (const k of [...HERO_KEYS, ...HARD_KEYS]) { const i = d.team?.[k]; if (Number.isInteger(i) && b.mk[i] && !Object.values(b.team).includes(i)) b.team[k] = i; } for (const k in FEATS) { b.cum[k] = num(d.cum?.[k]); b.fe[k] = Math.min(4, num(d.fe?.[k])); }
@@ -21,7 +22,7 @@ export function clean(d) {
   for (const k of Object.keys(obj(d.seen))) if (/^[\w+]{1,20}$/.test(k)) b.seen[k] = 1;
   if (Array.isArray(d.eq)) b.eq = [...new Set(d.eq.map(Number))].filter(i => RELICS[i]).slice(0, RELIC_MAX + b.rs);
   const y = obj(d.day); if (/^\d{4}-\d{2}-\d{2}$/.test(y.d)) { b.day.d = y.d; for (const k in MISSIONS) { b.day.p[k] = num(y.p?.[k]); if (y.got?.[k]) b.day.got[k] = 1; } if (y.got?.all) b.day.got.all = 1; }
-  b.opt = { s: d.opt?.s !== false, m: d.opt?.m !== false, dmg: d.opt?.dmg !== false, story: d.opt?.story !== false, chat: d.opt?.chat !== false, rank: d.opt?.rank === true, speed: [1, 2, 3].includes(d.opt?.speed) ? d.opt.speed : 1, diff: DK.includes(d.opt?.diff) ? d.opt.diff : 'normal' }; return b;
+  b.opt = { s: d.opt?.s !== false, m: d.opt?.m !== false, dmg: d.opt?.dmg !== false, story: d.opt?.story !== false, chat: d.opt?.chat !== false, rank: d.opt?.rank === true, speed: [1, 2, 3].includes(d.opt?.speed) ? d.opt.speed : 1, diff: d.dv !== 2 ? (d.opt?.diff === 'hard' ? 'normal' : 'easy') : DK.includes(d.opt?.diff) ? d.opt.diff : 'easy' }; return b;
 }
 export const data = clean(get(KEY)); put(KEY, data);
 export const spent = () => { let s = data.hp; for (const k of HERO_KEYS) for (let i = 0; i < data.lv[k]; i++) s += metaCost(i); TRAIN.forEach((t, i) => { for (let l = 0; l < data.me.tr[i]; l++) s += trainPrice(i, l); }); for (const k in data.me.own) { const v = data.me.own[k]; if (v !== 2) s += v < 0 ? -v : PRICES[k] || 0; } for (let i = 0; i < data.mkn; i++) s += MADE_COST[i]; for (const k in HT) HT[k].forEach(([q], i) => { for (let l = 0; l < data.ht[k][i]; l++) s += skillPrice(q, l); }); return s; };
@@ -34,9 +35,10 @@ export function skillUp(k, i) { if (!canSkill(k, i)) return false; data.ht[k][i]
 export const canRaise = k => heroLv(k) < RULES.metaMax && dust() >= metaCost(heroLv(k));
 export function raise(k) { if (!canRaise(k)) return false; if (k in data.hl) { data.hp += metaCost(heroLv(k)); data.hl[k]++; } else data.lv[k]++; save(); return true; }
 export const dust = () => Math.max(0, data.earned - spent());
-// 난이도마다 가장 멀리 깬 편 바로 다음까지 열린다. 쉬움은 보통에서 깬 곳까지도 열린다
-export const reach = (d = 'normal') => { for (let i = N - 1; i >= 0; i--) if (data.stars.normal[i] || (d === 'easy' && data.stars.easy[i])) return Math.min(N - 1, i + 1); return 0; };
-export const canPlay = (i, d) => (d === 'hard' ? data.stars.normal[i] > 0 : i <= reach(d));
+// 어느 난이도로든 깬 편 바로 다음까지 열린다. 어려움은 그 편을 보통으로 깨면 열린다
+export const won = i => Math.max(data.stars.easy[i], data.stars.normal[i], data.stars.hard[i]);
+export const reach = () => { for (let i = N - 1; i >= 0; i--) if (won(i)) return Math.min(N - 1, i + 1); return 0; };
+export const canPlay = (i, d) => (d === 'hard' ? data.stars.normal[i] > 0 || data.stars.hard[i] > 0 : i <= reach());
 export const allStars = () => DK.reduce((s, m) => s + data.stars[m].reduce((a, b) => a + b, 0), 0), STARS_MAX = N * 9;
 export const level = () => levelOf(data.earned);
 // 내 캐릭터가 판에서 쓰는 값: 공격, 특기, 레벨
@@ -47,9 +49,9 @@ export const uname = k => (data.team[k] != null && data.mk[data.team[k]].n) || H
 export const gearOn = () => (data.me.sg ? data.me.g : null), relicMax = () => RELIC_MAX + data.rs;
 // 판에 함께 가는 것: 탑들, 우리 팀의 순서, 직접 만든 친구의 성격
 export const kit = () => ({ tws: [...data.tws], tm: [...data.tm], tt: Object.fromEntries(Object.entries(data.team).map(([k, i]) => [k, data.mk[i].t])) });
-export const chapterStars = (c, m = 'normal') => data.stars[m].slice(c * 5, c * 5 + 5).reduce((a, b) => a + b, 0);
-// 유물 단계: 두목을 이기면 1, 보통 별 15개를 다 모으면 2, 어려움까지 다 깨면 3
-export const relicLv = c => { if (!data.stars.normal[c * 5 + 4]) return 0; const full = chapterStars(c) >= 15, hard = data.stars.hard.slice(c * 5, c * 5 + 5).every(v => v > 0); return 1 + full + hard; };
+export const chapterStars = (c, m) => data.stars[m].slice(c * 5, c * 5 + 5).reduce((a, b) => a + b, 0);
+// 유물 단계: 두목을 이기면 1, 다섯 편을 모두 별 셋으로 깨면(난이도는 아무거나) 2, 보통으로 다 깨면 3
+export const relicLv = c => { const L = [0, 1, 2, 3, 4].map(k => c * 5 + k); if (!won(L[4])) return 0; return 1 + L.every(i => won(i) > 2) + L.every(i => data.stars.normal[i] > 0 || data.stars.hard[i] > 0); };
 export const relics = () => Object.fromEntries(data.eq.filter(i => relicLv(i)).map(i => [i, relicLv(i)]));
 
 // ── 오늘의 임무와 별등대 창고 ──
@@ -58,7 +60,7 @@ export function today() { const d = day(); if (data.day.d !== d) data.day = { d,
 export function count(k, n = 1) { if (FEATS[k]) data.cum[k] = (data.cum[k] || 0) + n; if (!today().includes(k)) return false; const M = MISSIONS[k], o = data.day.p[k] || 0; if (o >= M.n) return false; data.day.p[k] = Math.min(M.n, o + n); return data.day.p[k] >= M.n; }
 export const ready = k => (k === 'all' ? today().every(m => data.day.got[m]) : (data.day.p[k] || 0) >= MISSIONS[k].n) && !data.day.got[k];
 export function claim(k) { today(); if (!ready(k)) return 0; data.day.got[k] = 1; const r = k === 'all' ? MISSION_ALL : MISSION_DUST; data.earned += r; save(); return r; }
-export const IDLE_MAX = 8; export const idleRate = () => 12 + 3 * data.stars.normal.filter((v, i) => v || data.stars.easy[i]).length;
+export const IDLE_MAX = 8; export const idleRate = () => 12 + 3 * data.stars.normal.filter((_, i) => won(i)).length;
 export function idleDust() { const now = Date.now(); if (!data.idle || data.idle > now) { data.idle = now; put(KEY, data); } return Math.floor(Math.min(IDLE_MAX, (now - data.idle) / 36e5) * idleRate()); }
 export function claimIdle() { const r = idleDust(); if (r < 1) return 0; data.idle = Date.now(); data.earned += r; save(); return r; }
 // ── 업적과 오늘의 도전 ──

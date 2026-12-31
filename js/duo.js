@@ -9,7 +9,7 @@ export const madeOf = m => Object.fromEntries(ALL_KEYS.filter(k => m?.mk?.[k]).m
 const meOf = (m, lv) => { return { ...power(lookOf(m)), ...(lv === 0 ? { sp2: null, ul: 0, rc: -1 } : { g: cleanGear(m?.me?.g) }), lv: lv ?? (int(m?.me?.v, 1, 999) || 1), tr: TRAIN.map((t, i) => (lv === 0 ? 0 : int(m?.me?.tr?.[i], 0, t.max) || 0)) }; }; // 겨루기(lv 0)에서는 훈련, 레벨, 두 번째 특기를 빼고 필살기도 같게 한다
 const wrap = m => ({ me: meOf(m), tws: cleanTowers(m?.tws), tm: cleanTeam(m?.tm), tt: Object.fromEntries(Object.entries(madeOf(m)).map(([k, q]) => [k, q.t])), meta: Object.fromEntries(ALL_KEYS.filter(k => HERO_KEYS.includes(k) || m?.lv?.[k] != null).map(k => [k, int(m?.lv?.[k], 0, RULES.metaMax) || 0]).concat([['ht', cleanHt(m?.lv?.ht)]])), relics: Object.fromEntries(Object.entries(m?.rl || {}).filter(([k, v]) => int(k, 0, RELICS.length - 1) != null && int(v, 1, 3)).slice(0, 3)) });
 // 날씨는 판이 시작하는 서버 시각으로 정해서 두 폰이 늘 같다
-export const makeSim = (r, me = 0) => new Sim({ stage: int(r.e, 0, EPISODES.length - 1) || 0, diff: DIFFS[r.d] ? r.d : 'normal', seed: int(r.seed, 1, 2e9) || 1, mode: r.m === 'vs' ? 'vs' : 'coop', wx: weatherAt(int(r.t0, 1, 9e15) || 0), players: r.m === 'vs' ? [{ me: meOf(me ? r.gm : r.hm, 0) }] : [wrap(r.hm), wrap(r.gm)] });
+export const makeSim = (r, me = 0) => new Sim({ stage: int(r.e, 0, EPISODES.length - 1) || 0, diff: r.m !== 'vs' && DIFFS[r.d] ? r.d : 'easy', seed: int(r.seed, 1, 2e9) || 1, mode: r.m === 'vs' ? 'vs' : 'coop', wx: weatherAt(int(r.t0, 1, 9e15) || 0), players: r.m === 'vs' ? [{ me: meOf(me ? r.gm : r.hm, 0) }] : [wrap(r.hm), wrap(r.gm)] });
 
 // 협동: 방장이 0.2초마다 '이번 차례에 할 일'을 정해 보내고, 두 폰이 똑같은 차례를 똑같이 돌린다
 const CMD = { // 받은 말이 바른지 보고 규칙에 넘긴다

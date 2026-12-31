@@ -36,7 +36,7 @@ export class Forge {
   }
   relics() {
     const M = relicMax();
-    return _t`<div class="head"><h3>유물</h3><span class="dust">${data.eq.filter(i => relicLv(i)).length}/${M}</span></div><p class="note">장의 두목을 이기면 얻어요. 눌러서 ${M}개까지 지녀요. 그 장의 별 15개를 모으면, 또 어려움까지 다 깨면 한 단계씩 올라요.</p>${CASH.on && RELIC_SLOT_CASH ? '<div data-relicslot></div>' : ''}<div class="rel">${RELICS.map((R, i) => { const l = relicLv(i), on = data.eq.includes(i) && l; return `<button data-r="${i}" class="${on ? 'on' : ''}" ${l ? '' : 'disabled'} aria-pressed="${!!on}"><img alt="" src="img/r_${i}.webp"><b>${l ? R.name : '???'}</b><em>${l ? '★'.repeat(l) : _t`${i + 1}장 두목`}</em><span>${l ? R.desc(R.v[l - 1]) : ''}</span></button>`; }).join('')}</div>`;
+    return _t`<div class="head"><h3>유물</h3><span class="dust">${data.eq.filter(i => relicLv(i)).length}/${M}</span></div><p class="note">장의 두목을 이기면 얻어요. 눌러서 ${M}개까지 지녀요. 그 장의 다섯 편을 모두 별 셋으로 깨면, 또 보통으로 다 깨면 한 단계씩 올라요.</p>${CASH.on && RELIC_SLOT_CASH ? '<div data-relicslot></div>' : ''}<div class="rel">${RELICS.map((R, i) => { const l = relicLv(i), on = data.eq.includes(i) && l; return `<button data-r="${i}" class="${on ? 'on' : ''}" ${l ? '' : 'disabled'} aria-pressed="${!!on}"><img alt="" src="img/r_${i}.webp"><b>${l ? R.name : '???'}</b><em>${l ? '★'.repeat(l) : _t`${i + 1}장 두목`}</em><span>${l ? R.desc(R.v[l - 1]) : ''}</span></button>`; }).join('')}</div>`;
   }
   // 사는 창. ok는 산 뒤에 할 일
   buy(name, full, pic, desc, key, ok) {
