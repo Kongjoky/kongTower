@@ -2013,4 +2013,5 @@ export default {
   "한 장의 다섯 편을 모두 별 셋으로 깨면 유물이 2단계가 되고, 보통으로 다 깨면 3단계가 돼요. 지금 2단계가 넘는 유물은 {0}개예요.": "Clear all five stages of a chapter with three stars to raise its relic to level 2, and clear them all on Normal for level 3. You have {0} relics at level 2 or higher.",
   "난이도가 새로워졌어요!": "New difficulty levels!",
   "지금까지 보통에서 모은 별은 쉬움으로, 어려움에서 모은 별은 보통으로 옮겼어요. 별은 하나도 줄지 않았어요.": "Your Normal stars moved to Easy, and your Hard stars moved to Normal. You didn’t lose any stars.",
+  "앞 편을 먼저 깨야 열려요.": "Clear the stage before this one first.",
 };

@@ -35,10 +35,10 @@ export function skillUp(k, i) { if (!canSkill(k, i)) return false; data.ht[k][i]
 export const canRaise = k => heroLv(k) < RULES.metaMax && dust() >= metaCost(heroLv(k));
 export function raise(k) { if (!canRaise(k)) return false; if (k in data.hl) { data.hp += metaCost(heroLv(k)); data.hl[k]++; } else data.lv[k]++; save(); return true; }
 export const dust = () => Math.max(0, data.earned - spent());
-// 어느 난이도로든 깬 편 바로 다음까지 열린다. 어려움은 그 편을 보통으로 깨면 열린다
+// 어느 난이도로든 깬 편 바로 다음까지 열린다. 열린 편은 세 난이도를 모두 고를 수 있다
 export const won = i => Math.max(data.stars.easy[i], data.stars.normal[i], data.stars.hard[i]);
 export const reach = () => { for (let i = N - 1; i >= 0; i--) if (won(i)) return Math.min(N - 1, i + 1); return 0; };
-export const canPlay = (i, d) => (d === 'hard' ? data.stars.normal[i] > 0 || data.stars.hard[i] > 0 : i <= reach());
+export const canPlay = i => i <= reach();
 export const allStars = () => DK.reduce((s, m) => s + data.stars[m].reduce((a, b) => a + b, 0), 0), STARS_MAX = N * 9;
 export const level = () => levelOf(data.earned);
 // 내 캐릭터가 판에서 쓰는 값: 공격, 특기, 레벨
