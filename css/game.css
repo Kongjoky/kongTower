@@ -281,3 +281,5 @@ button.dust,button.hnum{color:#fff;cursor:pointer}button.dust:active,button.hnum
 .goer{grid-template-columns:minmax(0,188px) minmax(0,1fr)}.goer .seg{grid-template-columns:repeat(3,minmax(0,1fr))}.goer .seg button{padding:0;font-size:15px}.usl button{font-family:"Gowun Dodum",sans-serif;color:#efeaff}.stat small{font-family:inherit}
 @media (max-width:380px){.goer{grid-template-columns:minmax(0,164px) minmax(0,1fr)}.goer .seg button{font-size:14px}}
 @media (min-aspect-ratio:1/1) and (min-width:700px){.sheet.fus,.sheet.uss{max-width:560px}}
+
+#newv{position:absolute;left:50%;translate:-50% 0;top:calc(env(safe-area-inset-top) + 6px);z-index:60;background:#1a0f42f2;box-shadow:inset 0 0 0 2px #ffcf4a;border-radius:14px;padding:5px 14px;font:14px Jua,sans-serif;color:#ffe9a8;white-space:nowrap;pointer-events:none}#newv[hidden]{display:none}

@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>콩타워 새 버전 받기</title>
+<style>html{color-scheme:dark}body{margin:0;min-height:100dvh;display:grid;place-content:center;justify-items:center;gap:18px;padding:24px;box-sizing:border-box;background:linear-gradient(#5a3fc0,#1a0f42);color:#fff;font:20px/1.5 system-ui,sans-serif;text-align:center}img{width:112px;border-radius:26px;box-shadow:0 8px 24px #0007}h1{margin:0;font-size:26px}.bar{width:min(300px,76vw);height:18px;border-radius:9px;background:#0005;overflow:hidden}.bar i{display:block;height:100%;width:0;background:linear-gradient(#ffe27a,#ffb02e);transition:width .2s}a{display:inline-block;padding:14px 36px;border-radius:18px;background:linear-gradient(#ffd95a,#ffa92e);color:#4a2600;font-weight:700;font-size:22px;text-decoration:none}[hidden]{display:none}p{margin:0;color:#e4dcff}</style></head>
+<body><img src="icons/icon-192.png" alt="" width="112" height="112"><h1>콩타워 새 버전 받기</h1><div class="bar"><i></i></div><p id="t">새 버전을 찾는 중이에요</p><a href="./" id="go" hidden>게임 열기</a>
+<script>
+const $ = q => document.querySelector(q), say = t => { $('#t').textContent = t; }, bar = v => { $('.bar i').style.width = v + '%'; };
+const done = () => { bar(100); say('다 됐어요. 이제 콩타워를 열면 새 버전이에요.'); $('#go').hidden = false; };
+(async () => {
+  const S = navigator.serviceWorker; if (!S) { say('이 브라우저에서는 바로 게임을 열면 돼요.'); $('#go').hidden = false; return; }
+  S.addEventListener('message', e => { if (e.data?.t === 'new') { bar(e.data.all ? e.data.n / e.data.all * 100 : 100); say('새 버전을 받는 중이에요 ' + (e.data.all ? Math.floor(e.data.n / e.data.all * 100) : 100) + '%'); } }); S.startMessages();
+  for (let k = 0; k < 5; k++) try {
+    let r = await S.getRegistration('./'); if (!r) r = await S.register('sw.js'); else await r.update();
+    const w = r.installing || r.waiting; if (!w) { if (r.active) return done(); throw 0; }
+    await new Promise((y, n) => { const f = () => { if (w.state === 'activated') y(); else if (w.state === 'redundant') n(); }; w.addEventListener('statechange', f); f(); }); return done();
+  } catch { say('인터넷이 끊겨서 이어서 받는 중이에요'); await new Promise(z => setTimeout(z, 1500 * (k + 1))); }
+  say('다 받지 못했어요. 인터넷을 확인하고 이 화면을 새로 고쳐 주세요.');
+})();
+</script></body></html>

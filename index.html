@@ -76,6 +76,19 @@
 </div>
 <script>(() => { let v = null; try { v = localStorage.getItem('kong-lang') || (localStorage.getItem('kaun-td-v1') && /^ko/i.test(navigator.language || '') ? 'ko' : 'en'); } catch { /* 저장이 막힌 곳 */ } if (v !== 'ko') { const e = document.getElementById('load'); e.querySelector('img').src = 'img/logo_en.webp'; e.querySelector('p').textContent = "Calling your friends"; } })();</script>
 <script type="module" src="js/main.js"></script>
-<script>if ('serviceWorker' in navigator) addEventListener('load', () => { const had = navigator.serviceWorker.controller; let done; navigator.serviceWorker.addEventListener('controllerchange', () => { if (!had || done) return; done = 1; const go = () => window.kaun?.sim ? setTimeout(go, 3000) : location.reload(); go(); }); navigator.serviceWorker.register('sw.js').then(() => navigator.serviceWorker.ready).then(r => setTimeout(() => r.active.postMessage('maps'), 4000)).catch(() => {}); });</script>
+<script>
+// 새 버전 받기. 켤 때, 다시 돌아올 때, 20분마다 확인하고, 다 받으면 판이 끝난 뒤 저절로 바뀐다
+window.kongV = '2026.12.31 10:01';
+if ('serviceWorker' in navigator) addEventListener('load', () => {
+  const S = navigator.serviceWorker, had = S.controller; let ko = false; let done, last = Date.now(), chip, off;
+  try { ko = localStorage.getItem('kong-lang') === 'ko'; } catch { /* 저장이 막힌 곳 */ }
+  const say = t => { if (!chip) { chip = document.createElement('div'); chip.id = 'newv'; document.getElementById('app').append(chip); } chip.textContent = t; chip.hidden = !t || !!window.kaun?.sim; };
+  S.addEventListener('message', e => { const m = e.data; if (!had || m?.t !== 'new' || !m.all) return; say((ko ? '새 버전 받는 중 ' : 'Getting the new version ') + Math.floor(m.n / m.all * 100) + '%'); clearTimeout(off); off = setTimeout(() => say(''), 20000); });
+  S.addEventListener('controllerchange', () => { if (!had || done) return; done = 1; clearTimeout(off); const go = () => { if (window.kaun?.sim) return setTimeout(go, 1000); say(ko ? '새 버전으로 바꾸는 중' : 'Switching to the new version'); location.reload(); }; go(); });
+  const look = async () => { last = Date.now(); const r = await S.getRegistration(); if (!r) return false; await r.update(); return !!(r.installing || r.waiting); };
+  window.kongUp = look; addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - last > 3e5) look().catch(() => {}); }); setInterval(() => { if (!document.hidden) look().catch(() => {}); }, 12e5);
+  S.register('sw.js').then(() => S.ready).then(async r => { if (had) await look().catch(() => {}); setTimeout(() => { if (!r.installing) r.active.postMessage('maps'); }, 4000); }).catch(() => {}); // register만으로는 새 버전을 찾지 않아서 켤 때 꼭 look을 부른다
+});
+</script>
 </body>
 </html>

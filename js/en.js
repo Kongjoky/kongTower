@@ -1987,4 +1987,11 @@ export default {
   "모두의 공격력과 두목에게 주는 피해가 {0}% 늘어요.": "Everyone’s attack and damage to bosses rise by {0}%.",
   "웨이브마다 두목만 나와요. 두목 서른이 차례로 오고, 뒤로 갈수록 둘씩 셋씩 와요.": "Only bosses, every wave. All thirty come in turn, later in twos and threes.",
   "친구 여덟이 함께 싸워요. 적이 훨씬 세고 빠르고, 두목이 힘을 자주 써요. 장비와 탑, 능력 훈련까지 모두 챙기세요.": "Eight friends fight together. Enemies are much tougher and faster, and bosses use their powers more often. Bring your best gear, towers and skill training.",
+  "버전 {0}": "Version {0}",
+  "버전": "Version",
+  "새 버전 확인": "Check for update",
+  "새 버전이 있는지 찾는 중이에요.": "Looking for a new version.",
+  "새 버전을 받고 있어요. 다 받으면 저절로 바뀌어요.": "Getting the new version. It will switch by itself.",
+  "지금이 가장 새 버전이에요.": "You already have the newest version.",
+  "확인하지 못했어요. 인터넷 연결을 봐 주세요.": "Couldn’t check. Please look at your internet connection.",
 };
