@@ -220,6 +220,16 @@ export const ENEMIES = {
   boss18: { name: _t('책벌레 박사'), boss: true, hp: 1, spd: 0.44, size: 1.35, gold: 12, power: 'spell', desc: _t('어려운 주문을 외워 우리 동료 셋의 눈을 가리고, 둘의 공격을 느리게 해요.') },
   boss19: { name: _t('여왕벌'), boss: true, hp: 1, spd: 0.46, size: 1.35, gold: 12, power: 'buzz', desc: _t('날쌩이 셋을 부르고, 끈적한 꿀로 우리 동료 둘을 느리게 해요.') },
   boss20: { name: _t('먹구름 대왕'), boss: true, hp: 1.12, spd: 0.42, size: 1.5, gold: 12, power: 'storm', desc: _t('천둥으로 우리 동료 셋을 굳게 하고, 새 두목들의 힘을 돌아가며 써요.') },
+  boss21: { name: _t('앵무 선장'), boss: true, hp: 1, spd: 0.46, size: 1.35, gold: 12, power: 'loot', desc: _t('금화를 조금 훔치고 앞으로 달려요.') },
+  boss22: { name: _t('여우 도령'), boss: true, hp: 1, spd: 0.46, size: 1.3, gold: 12, power: 'illusion', desc: _t('가짜 그림자 셋을 만들고 잠깐 단단해져요.') },
+  boss23: { name: _t('고릴라 왕'), boss: true, hp: 1.05, spd: 0.42, size: 1.45, gold: 12, power: 'pound', desc: _t('땅을 쿵 쳐서 우리 동료 다섯을 잠깐 굳게 하고 돌돌이 둘을 불러요.') },
+  boss24: { name: _t('펭귄 황제'), boss: true, hp: 1, spd: 0.44, size: 1.4, gold: 12, power: 'blizzard', desc: _t('눈보라로 우리 동료 셋을 얼리고 모든 적에게 보호막을 둘러 줘요.') },
+  boss25: { name: _t('디제이 로봇'), boss: true, hp: 1, spd: 0.45, size: 1.35, gold: 12, power: 'beat', desc: _t('신나는 음악으로 모든 적을 빠르게 하고 체력도 조금 채워 줘요.') },
+  boss26: { name: _t('불고추 주방장'), boss: true, hp: 1, spd: 0.46, size: 1.35, gold: 12, power: 'spice', desc: _t('매운 연기로 우리 동료 넷의 눈을 가리고 쌩쌩이 둘을 불러요.') },
+  boss27: { name: _t('버섯 대왕'), boss: true, hp: 1.05, spd: 0.42, size: 1.4, gold: 12, power: 'spore', desc: _t('포자를 뿌려 우리 동료 넷을 느리게 하고 꼬물떼 넷을 불러요.') },
+  boss28: { name: _t('고양이 파라오'), boss: true, hp: 1, spd: 0.45, size: 1.35, gold: 12, power: 'curse', desc: _t('모래 저주로 우리 동료 셋을 느리게, 둘을 굳게 하고 체력을 조금 채워요.') },
+  boss29: { name: _t('시간 토끼'), boss: true, hp: 1, spd: 0.46, size: 1.35, gold: 12, power: 'rewind', desc: _t('시간을 되돌려 모든 적이 체력을 되찾고, 자기는 앞으로 훌쩍 뛰어요.') },
+  boss30: { name: _t('꺼진 별 임금'), boss: true, hp: 1.15, spd: 0.42, size: 1.55, gold: 12, power: 'fade', desc: _t('온 세상을 어둡게 하고, 불씨를 훔친 두목들의 힘을 돌아가며 써요.') },
 };
 // 한 적을 짝이 되는 두 친구가 이어서 때리면 터지는 속성 연계. 콤비가 되는 짝과 같다
 export const REACTS = {
@@ -262,6 +272,16 @@ export const RELICS = [
   { name: _t('마법 책갈피'), v: [15, 25, 35], desc: v => _t`정령을 ${v}% 빨리 다시 불러요.` },
   { name: _t('꿀단지'), v: [12, 18, 24], desc: v => _t`웨이브마다 금화를 ${v} 더 받아요.` },
   { name: _t('무지개 왕관'), v: [4, 6, 9], desc: v => _t`모두의 공격력과 공격 속도가 ${v}% 늘어요.` },
+  { name: _t('해적 금고'), v: [20, 30, 40], desc: v => _t`두목과 대장을 잡으면 금화를 ${v} 더 받아요.` },
+  { name: _t('벚꽃 부채'), v: [20, 30, 40], desc: v => _t`하늘을 나는 적에게 주는 피해가 ${v}% 늘어요.` },
+  { name: _t('바나나 목걸이'), v: [8, 12, 16], desc: v => _t`탑의 공격력이 ${v}% 늘어요.` },
+  { name: _t('눈송이 왕관'), v: [15, 22, 30], desc: v => _t`별비의 피해가 ${v}% 늘어요.` },
+  { name: _t('춤추는 헤드폰'), v: [8, 12, 16], desc: v => _t`콤비 친구의 공격력이 ${v}% 늘어요.` },
+  { name: _t('요리사 모자'), v: [8, 12, 16], desc: v => _t`체력이 절반 아래인 적에게 주는 피해가 ${v}% 늘어요.` },
+  { name: _t('버섯 등불'), v: [25, 40, 55], desc: v => _t`속성 연계로 주는 피해가 ${v}% 늘어요.` },
+  { name: _t('황금 딱정벌레'), v: [10, 15, 20], desc: v => _t`크리티컬 피해가 ${v}% 늘어요.` },
+  { name: _t('토끼 회중시계'), v: [2, 3, 4], desc: v => _t`적이 ${v}% 느리게 걸어요.` },
+  { name: _t('첫 별의 빛'), v: [5, 7, 10], desc: v => _t`모두의 공격력과 두목에게 주는 피해가 ${v}% 늘어요.` },
 ];
 export const RELIC_MAX = 3;
 // 오늘의 임무 후보
@@ -302,12 +322,12 @@ export const RULES = {
   trialCd: 50, trialHp: 13, towerDmg: 0.08, rushHp: 14, rushMini: 8,
   skillKills: 28,
   cardWaves: [2, 5, 8, 11, 14, 17],
-  metaGain: 0.05, metaSoft: 30, metaGain2: 0.02, metaMax: 60, // 30레벨부터는 별빛 레벨: 조금씩 오래 자란다
+  metaGain: 0.05, metaSoft: 30, metaGain2: 0.02, metaMax: 80, // 30레벨부터는 별빛 레벨: 조금씩 오래 자란다
 };
 export const DIFFS = {
   easy: { name: _t('쉬움'), hp: 0.55, reward: 0.6 },
   normal: { name: _t('보통'), hp: 1, reward: 1 },
-  hard: { name: _t('어려움'), hp: 1.4, reward: 1.8 },
+  hard: { name: _t('어려움'), hp: 1.6, reward: 2.4, spd: 1.06, power: 5 },
 };
 export const metaCost = l => 40 + 25 * l, metaUp = l => 1 + RULES.metaGain * Math.min(l, RULES.metaSoft) + RULES.metaGain2 * Math.max(0, l - RULES.metaSoft);
 
