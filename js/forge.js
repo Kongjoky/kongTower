@@ -11,8 +11,8 @@ const rnd = n => Math.floor(Math.random() * n), cl = v => Math.max(0.1, Math.min
 // ── 능력치 육각형 ── c: 판에서 쓰는 내 캐릭터 값(meConf). 0부터 1까지 여섯 개
 export function hexOf(c) {
   const A = ABILS[c.ab], has = i => c.sp === i || c.sp2 === i, G = gearSum(c.g), g = k => G[k] / 100, rc = k => (RACES[c.rc]?.[k] || 0) / 100, t = i => TRAIN[i].up * (c.tr[i] || 0) / 100;
-  const atk = (1 + ME_LV * Math.min(ME_LVMAX, c.lv)) * (1 + t(0)) * (1 + g('atk')) * (1 + rc('atk')), spd = (1 + t(1)) * (has(7) ? 1.25 : 1) * (1 + g('spd')), rng = (1 + t(2)) * (1 + g('rng')) * (1 + rc('rng')), cd = (1 - t(4)) * (1 - g('ult')) * (1 - rc('ult'));
-  return [[_t('힘'), cl(0.24 * A.dmg / 21 + 0.76 * (atk - 1) / 4.9)], [_t('스피드'), cl(0.35 * A.rate / 1.6 + 0.65 * (spd - 1) / 1.25)], [_t('사정거리'), A.range > 90 ? 1 : cl(0.35 * A.range / 2.7 + 0.65 * (rng - 1) / 0.7)], [_t('필살기'), cl(0.2 + 0.8 * (1 - cd) / 0.58)], [_t('도움'), cl(0.12 + 0.88 * (G.help + 2 * G.team + 20 * has(0) + 20 * has(1) + 12 * has(2) + 12 * has(3) + 6 * has(9) + 4 * G.life) / 90)], [_t('금화'), cl(0.12 + 0.88 * (G.gold * 2 + G.dust + TRAIN[5].up * (c.tr[5] || 0) * 0.5 + 30 * has(4) + 30 * has(8)) / 135)]];
+  const atk = 1 + ME_LV * Math.min(ME_LVMAX, c.lv) + t(0) + g('atk') + rc('atk'), spd = 1 + t(1) + (has(7) ? 0.25 : 0) + g('spd'), rng = 1 + t(2) + g('rng') + rc('rng'), cd = (1 - t(4)) * (1 - g('ult')) * (1 - rc('ult'));
+  return [[_t('힘'), cl(0.24 * A.dmg / 21 + 0.76 * (atk - 1) / 1.3)], [_t('스피드'), cl(0.35 * A.rate / 1.6 + 0.65 * (spd - 1) / 0.75)], [_t('사정거리'), A.range > 90 ? 1 : cl(0.35 * A.range / 2.7 + 0.65 * (rng - 1) / 0.46)], [_t('필살기'), cl(0.2 + 0.8 * (1 - cd) / 0.44)], [_t('도움'), cl(0.12 + 0.88 * (G.help + 2 * G.team + 20 * has(0) + 20 * has(1) + 12 * has(2) + 12 * has(3) + 6 * has(9) + 4 * G.life) / 90)], [_t('금화'), cl(0.12 + 0.88 * (G.gold * 2 + G.dust + TRAIN[5].up * (c.tr[5] || 0) * 0.5 + 30 * has(4) + 30 * has(8)) / 135)]];
 }
 // was를 주면 바꾸기 전 모습을 흰 선으로 함께 보인다
 export function hexa(H, was) {

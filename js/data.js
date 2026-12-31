@@ -73,13 +73,13 @@ export const ABILS = [
   { k: 'ria', name: _t('불덩이'), desc: _t('뭉친 적을 한꺼번에 태워요.'), dmg: 15, rate: 0.72, range: 2.4, proj: 'fire', speed: 6.5 },
   { k: 'jumi', name: _t('얼음 조각'), desc: _t('맞은 적이 느려져요.'), dmg: 12, rate: 0.95, range: 2.45, proj: 'ice', speed: 8 },
   { k: 'kaun', name: _t('빛줄기'), desc: _t('빛으로 바로 맞혀요. 빗나가지 않아요.'), dmg: 16, rate: 0.9, range: 2.4, proj: 'beam' },
-  { k: 'rua', name: _t('번개'), desc: _t('여러 적에게 번개가 튀어요.'), dmg: 10, rate: 0.85, range: 2.5, proj: 'chain', chain: 3 },
+  { k: 'rua', name: _t('번개'), desc: _t('여러 적에게 번개가 튀어요.'), dmg: 8.5, rate: 0.85, range: 2.5, proj: 'chain', chain: 3 },
   { k: 'geon', name: _t('쿵쿵 망치'), desc: _t('둘레의 적을 모두 때려요.'), dmg: 20, rate: 0.62, range: 1.95, proj: 'quake', stun: 0.2 },
   { k: 'mira', name: _t('달빛 하트'), desc: _t('적을 뒤로 밀어내요.'), dmg: 13, rate: 0.85, range: 2.5, proj: 'charm', speed: 7.5, push: 0.34 },
-  { k: 'star', name: _t('별 떨어뜨리기'), desc: _t('맵 어디든 별을 떨어뜨려요.'), dmg: 20, rate: 0.52, range: 99, proj: 'star', stars: 1 },
+  { k: 'star', name: _t('별 떨어뜨리기'), desc: _t('맵 어디든 별을 떨어뜨려요.'), dmg: 15, rate: 0.52, range: 99, proj: 'star', stars: 1 },
   { k: 'kong', name: _t('데굴데굴 왕콩'), desc: _t('왕콩이 길을 거슬러 굴러가며 만나는 적을 모두 때려요.'), dmg: 21, rate: 0.55, range: 2.4, proj: 'roll' },
   { k: 'jumi', name: _t('눈보라'), desc: _t('둘레의 적을 한꺼번에 때리고 모두 느리게 해요.'), dmg: 10, rate: 0.7, range: 2.05, proj: 'nova', slow: 0.3 },
-  { k: 'kaun', name: _t('꿰뚫는 빛'), desc: _t('빛이 한 줄로 뻗어 그 줄에 선 적을 모두 맞혀요.'), dmg: 17, rate: 0.62, range: 2.7, proj: 'pierce' },
+  { k: 'kaun', name: _t('꿰뚫는 빛'), desc: _t('빛이 한 줄로 뻗어 그 줄에 선 적을 모두 맞혀요.'), dmg: 13, rate: 0.62, range: 2.7, proj: 'pierce' },
   { k: 'soon', name: _t('회오리 심기'), desc: _t('길 위에 회오리를 남겨요. 지나가는 적이 계속 아파해요.'), dmg: 8.6, rate: 0.5, range: 2.5, proj: 'whirl', speed: 7, zone: 0.72, life: 2.4 },
   { k: 'ruri', name: _t('물방울 불기'), desc: _t('적을 물방울에 가둬요. 터질 때 둘레까지 다쳐요.'), dmg: 13, rate: 0.72, range: 2.45, proj: 'bubble', speed: 6.5, trap: 0.8 },
 ];
@@ -108,15 +108,15 @@ export const ULTS = [
 ];
 // 내 캐릭터 훈련: 별가루로 조금씩 오래 키운다. up은 한 단계의 힘, max는 끝 단계, c는 값 [처음, 늘어나는 만큼]
 export const TRAIN = [
-  { id: 'atk', name: _t('힘'), icon: 'sword', up: 2.5, max: 40, c: [60, 40], desc: v => _t`내 공격력 +${v}%` },
-  { id: 'spd', name: _t('빠르기'), icon: 'bolt', up: 1, max: 30, c: [60, 40], desc: v => _t`내 공격 속도 +${v}%` },
-  { id: 'rng', name: _t('눈썰미'), icon: 'eye', up: 1, max: 20, c: [60, 50], desc: v => _t`내 사거리 +${v}%` },
-  { id: 'crit', name: _t('급소 보기'), icon: 'target', up: 0.6, max: 25, c: [60, 50], desc: v => _t`${v}% 확률로 2.5배 피해` },
-  { id: 'ult', name: _t('기운'), icon: 'meteor', up: 1, max: 30, c: [60, 40], desc: v => _t`필살기가 ${v}% 빨리 차요` },
+  { id: 'atk', name: _t('힘'), icon: 'sword', up: 1.2, max: 40, c: [60, 40], desc: v => _t`내 공격력 +${v}%` },
+  { id: 'spd', name: _t('빠르기'), icon: 'bolt', up: 0.7, max: 30, c: [60, 40], desc: v => _t`내 공격 속도 +${v}%` },
+  { id: 'rng', name: _t('눈썰미'), icon: 'eye', up: 0.7, max: 20, c: [60, 50], desc: v => _t`내 사거리 +${v}%` },
+  { id: 'crit', name: _t('급소 보기'), icon: 'target', up: 0.4, max: 25, c: [60, 50], desc: v => _t`${v}% 확률로 2.5배 피해` },
+  { id: 'ult', name: _t('기운'), icon: 'meteor', up: 0.7, max: 30, c: [60, 40], desc: v => _t`필살기가 ${v}% 빨리 차요` },
   { id: 'gold', name: _t('주머니'), icon: 'coin', up: 4, max: 20, c: [60, 50], desc: v => _t`시작 금화 +${v}` },
 ];
 export const trainPrice = (i, l) => TRAIN[i].c[0] + TRAIN[i].c[1] * l, trainVal = (i, l) => Math.round(TRAIN[i].up * l * 10) / 10;
-export const ME_GROW = [1, 4, 8, 13, 18], ME_BONUS = 1.2, ME_LV = 0.02, ME_LVMAX = 40; // 자라는 웨이브, 기본 세기, 레벨마다 늘어나는 공격력
+export const ME_GROW = [1, 4, 8, 13, 18], ME_BONUS = 1.3, ME_LV = 0.01, ME_LVMAX = 40; // 자라는 웨이브, 기본 세기, 레벨마다 늘어나는 공격력
 // 길 위의 장치
 export const TILES = {
   m: { name: _t('늪'), icon: 'drop', color: '#8a6a4a', desc: _t('적이 진흙에 빠져 45% 느려져요. 이 근처에 친구를 모으면 좋아요.') },

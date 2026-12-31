@@ -17,10 +17,10 @@ export const SETS = [
   { name: _t('숲'), color: '#4fae3c', stat: ['help'], v: [5, 10, 18] },
   { name: _t('사탕'), color: '#f0609c', stat: ['ult'], v: [4, 8, 14] },
   { name: _t('해적'), color: '#c8364a', stat: ['gold'], v: [5, 10, 18] },
-  { name: _t('얼음'), color: '#3aa0e0', stat: ['rng'], v: [4, 8, 14] },
-  { name: _t('로봇'), color: '#5a7a9a', stat: ['spd'], v: [5, 10, 18] },
-  { name: _t('용'), color: '#d8501e', stat: ['atk'], v: [6, 12, 22] },
-  { name: _t('은하'), color: '#7a4ae0', stat: ['atk', 'spd', 'rng'], v: [4, 8, 14] },
+  { name: _t('얼음'), color: '#3aa0e0', stat: ['rng'], v: [3, 6, 10] },
+  { name: _t('로봇'), color: '#5a7a9a', stat: ['spd'], v: [4, 8, 14] },
+  { name: _t('용'), color: '#d8501e', stat: ['atk'], v: [5, 9, 16] },
+  { name: _t('은하'), color: '#7a4ae0', stat: ['atk', 'spd', 'rng'], v: [3, 6, 10] },
 ]; export const SETN = [3, 6, 9];
 export const STATS = { atk: _t('내 공격력'), spd: _t('내 공격 속도'), rng: _t('내 사거리'), ult: _t('필살기 충전'), crit: _t('급소 확률'), help: _t('옆 친구 공격력'), team: _t('모두의 공격력'), gold: _t('금화'), dust: _t('별가루 보상') };
 // 장비: 저장되는 순서와 같다. 새 물건과 새 자리는 늘 맨 뒤에 붙인다. it(이름, 값, 힘, 세트, 갑옷이 더해 주는 목숨)
@@ -36,7 +36,8 @@ export const GEAR = [
   { id: 'e', name: _t('귀걸이'), stat: 'dust', desc: v => _t`판이 끝나면 별가루를 ${v}% 더 받아요.`, items: [it(_t('진주 귀걸이'), 500, 3), it(_t('루비 귀걸이'), 2400, 6), it(_t('해적 금귀걸이'), 3800, 8, 2), it(_t('눈꽃 귀걸이'), 5200, 10, 3), it(_t('딸기 귀걸이'), 1300, 4, 0), it(_t('사탕 귀걸이'), 3000, 7, 1), it(_t('전구 귀걸이'), 9500, 13, 4), it(_t('용 송곳니 귀걸이'), 14500, 16, 5), it(_t('별과 달 귀걸이'), 25000, 22, 6)] },
   { id: 'b', name: _t('팔찌'), stat: 'team', desc: v => _t`우리 편 모두의 공격력이 ${v}% 늘어요.`, items: [it(_t('가죽 팔찌'), 800, 1), it(_t('은팔찌'), 2800, 3), it(_t('해적 밧줄 팔찌'), 5000, 5, 2), it(_t('얼음 팔찌'), 6400, 6, 3), it(_t('꽃 팔찌'), 1800, 2, 0), it(_t('알사탕 팔찌'), 3800, 4, 1), it(_t('똑똑 시계 팔찌'), 11000, 8, 4), it(_t('용 가시 팔찌'), 17000, 10, 5), it(_t('은하 별 팔찌'), 30000, 13, 6)] },
 ];
-for (const G of GEAR) G.items.forEach((q, i) => { q.id = G.id + (i + 1); q.part = 'g_' + q.id; q.cash ??= null; });
+const SOFT = { atk: 0.75, spd: 0.75, rng: 0.75, crit: 0.7, ult: 0.75, help: 0.75 }; // 내 캐릭터를 세게 하는 장비는 적어 둔 힘의 4분의 3쯤만 낸다
+for (const G of GEAR) G.items.forEach((q, i) => { q.v = Math.max(1, Math.round(q.v * (SOFT[G.stat] || 1))); q.id = G.id + (i + 1); q.part = 'g_' + q.id; q.cash ??= null; });
 // 입은 장비의 힘을 모두 더한다. sets: 세트마다 몇 개를 입었는지
 export function gearSum(g) {
   const o = { life: 0, sets: SETS.map(() => 0) }; for (const k in STATS) o[k] = 0; if (!Array.isArray(g)) return o;
