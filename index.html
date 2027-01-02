@@ -78,7 +78,7 @@
 <script type="module" src="js/main.js"></script>
 <script>
 // 새 버전 받기. 켤 때, 다시 돌아올 때, 20분마다 확인하고, 다 받으면 판이 끝난 뒤 저절로 바뀐다
-window.kongV = '2027.01.02 19:57';
+window.kongV = '2027.01.02 20:50';
 if ('serviceWorker' in navigator) addEventListener('load', () => {
   const S = navigator.serviceWorker, had = S.controller; let ko = false; let done, last = Date.now(), chip, off;
   try { ko = localStorage.getItem('kong-lang') === 'ko'; } catch { /* 저장이 막힌 곳 */ }

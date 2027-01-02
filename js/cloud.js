@@ -24,12 +24,18 @@ export class Cloud {
   keep(o) { Object.assign(this.st, o); try { localStorage.setItem(KEY, JSON.stringify(this.st)); } catch { /* 저장이 막힌 곳 */ } vault.put('st', { ...this.st }).catch(() => {}); }
 
   // ── 켤 때 ── 저장소가 비었는데 다른 보관함에 기록이 있으면 첫 화면이 뜨기 전에 되살린다
+// 느린 폰에서는 첫 화면이 먼저 뜰 수 있다. 그때는 다 읽는 대로 되살리고, 다 읽기 전에는 어디에도 새로 적지 않는다
   async wake() {
-    try { const [v, s] = await Promise.race([Promise.all([vault.get('now'), vault.get('st')]), wait(2500).then(() => { throw new Error('slow'); })]); if (!this.code && s?.code) { this.st = { ...s }; this.keep({}); }
-      const d = v && num(v.ver) <= VER ? clean(JSON.parse(v.j)) : null; if (d && !stale() && (d.earned > data.earned || (d.earned === data.earned && d.w > data.w))) { const lost = isNew(); join(d); save(); this.back = lost; } } catch (e) { console.warn('vault', e?.message); }
-    this.ready = true; if (!isNew()) this.soon();
+    const read = Promise.all([vault.get('now'), vault.get('st')]).then(([v, s]) => this.revive(v, s)).catch(e => console.warn('vault', e?.message));
+    const done = Promise.race([read, wait(15000)]).then(() => { this.ready = true; if (!isNew()) this.soon(); if (this.begun) this.sync(); }); await Promise.race([done, wait(2500)]);
+  }
+  revive(v, s) {
+    if (!this.code && s?.code) { this.st = { ...s }; this.keep({}); }
+    const d = v && num(v.ver) <= VER ? clean(JSON.parse(v.j)) : null; if (!d || stale() || !(d.earned > data.earned || (d.earned === data.earned && d.w > data.w))) return;
+    const lost = isNew(); join(d); save(); this.mirror(); if (!this.begun) this.back = lost; else { this.show(); if (lost) this.U.toast(_t('지워진 기록을 되살렸어요!'), 3200); }
   }
   start() { // 첫 화면이 뜬 뒤
+    this.begun = 1;
     try { if (!isNew()) navigator.storage?.persist?.().catch(() => {}); } catch { /* 없는 브라우저 */ }
     if (this.back) setTimeout(() => this.U.toast(_t('지워진 기록을 되살렸어요!'), 3200), 1900);
     const q = /^#save=([\w-]+)$/.exec(location.hash); if (q) { try { history.replaceState(null, '', location.pathname); } catch { /* 주소를 못 바꾸는 곳 */ } setTimeout(() => this.askLoad(q[1]), 900); }
@@ -64,8 +70,9 @@ export class Cloud {
 
   // ── 번호로 불러오기 ──
   async find(c) { const d = await this.G.F.net.once('GET', AT(c) + '/d'); if (d?.j) { if (num(d.ver) > VER) throw new Error('newer'); return { q: clean(JSON.parse(d.j)), n: d.n, at: d.at }; }
-    const r = await fetch('gift.json?t=' + Date.now(), { cache: 'no-store' }), h = r.ok && await sha('kong-gift|' + c), g = h && (await r.json())[h]; return g ? { q: clean({ v: 2, dv: 2, ...g }), gift: 'g' + h.slice(0, 10) } : null; }
-  async take(c, f) { await this.going; if (f.gift) { data.seen[f.gift] = 1; f.q.earned += data.earned; join(f.q, false); save(); } else { const old = this.code; join(f.q, f.q.earned > data.earned); this.keep({ code: c, n: f.n, w: -1, at: f.at, off: 0 }); save(); data.seen.n_cloud = 1; if (old && old !== c) this.G.F.net.once('DELETE', AT(old)).catch(() => {}); }
+    const r = await fetch('gift.json?t=' + Date.now(), { cache: 'no-store' }), h = r.ok && await sha('kong-gift|' + c), g = h && (await r.json())[h]; return g ? { q: clean({ v: 2, dv: 2, ...g }), gift: 'g' + h.slice(0, 10), one: h.slice(0, 24) } : null; }
+  // 선물 번호는 가장 먼저 받은 한 사람만 쓸 수 있다. 서버에 받은 사람을 적어 두고, 이미 적혀 있으면 주지 않는다
+  async take(c, f) { await this.going; if (f.gift) { const net = this.G.F.net; await net.once('PUT', 'rooms/KT-G-' + f.one, { h: await net.login(), at: { '.sv': 'timestamp' } }); data.seen[f.gift] = 1; f.q.earned += data.earned; f.q.bon += data.bon; join(f.q, false); save(); } else { const old = this.code; join(f.q, f.q.earned > data.earned); this.keep({ code: c, n: f.n, w: -1, at: f.at, off: 0 }); save(); data.seen.n_cloud = 1; if (old && old !== c) this.G.F.net.once('DELETE', AT(old)).catch(() => {}); }
     data.tut = Math.max(data.tut, 1); data.seen.had = 1; save(); this.mirror(); this.G.U.lastPick = 0; this.show(); this.last = 0; await this.sync(); }
 
   // ── 화면 ──
@@ -97,6 +104,7 @@ export class Cloud {
   }
   confirm(c, f) {
     const U = this.U, q = f.q, st = ['easy', 'normal', 'hard'].reduce((s, k) => s + q.stars[k].reduce((a, b) => a + b, 0), 0), far = Math.max(0, ...['easy', 'normal', 'hard'].map(k => q.stars[k].findLastIndex(v => v > 0) + 1)); snd.play('card');
+    if (f.gift && q.bon && !q.earned) return U.modal(_t`<h2>선물을 찾았어요!</h2><div class="idv code"><b>${q.bon.toLocaleString()}</b><small>별가루</small></div><p>받으면 바로 쓸 수 있어요. 레벨은 그대로예요.</p><button class="btn green" data-a="y"><b>선물 받기</b></button><button class="btn plain" data-a="x">닫기</button>`, m => U.click(m, async a => { U.modal(); if (a !== 'y') return; try { await this.take(c, f); } catch (e) { console.warn('gift', e.message); snd.play('fail'); return U.toast(e.message === 'deny' ? _t('이미 다른 폰에서 받은 번호예요.') : _t('인터넷을 확인하고 다시 해 주세요.'), 3200); } snd.play('lucky'); this.G.H.cheer = 1.4; if (!this.G.sim) { U.tab = 'home'; U.home(); } U.toast(_t`별가루 ${q.bon.toLocaleString()}개를 받았어요!`, 3200); }));
     U.modal(_t`<h2>기록을 찾았어요!</h2><div class="idv code"><b>Lv.${levelOf(q.earned)}</b><small>${far ? _t`${Math.ceil(far / 5)}장까지, 별 ${st}개` : _t`별 ${st}개`}${f.at ? ', ' + new Date(f.at).toLocaleDateString() : ''}</small></div><p>${isNew() ? _t('이 기록으로 이어서 할까요?') : _t('지금 이 폰의 기록과 합쳐요. 레벨, 별, 산 물건은 더 많은 쪽이 남아요.')}</p><button class="btn green" data-a="y"><b>불러오기</b></button><button class="btn plain" data-a="x">닫기</button>`, m => U.click(m, async a => { U.modal(); if (a !== 'y') return; await this.take(c, f); snd.play('lucky'); this.G.H.cheer = 1.4; if (!this.G.sim) { U.tab = 'home'; U.home(); } U.toast(_t`기록을 되찾았어요! Lv.${level()}`, 3200); }));
   }
 }

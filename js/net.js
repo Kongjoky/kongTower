@@ -91,7 +91,7 @@ export class Net {
 
   // ── 신고와 내 정보 지우기 ──
   // 신고는 쓸 수만 있고 이용자는 아무도 읽을 수 없는 곳(reports)에 한 번 적는다. 운영자만 서버 관리 화면에서 본다
-  async report(id, o) { try { await late(this.F.set(this.ref('reports/' + id), { ...o, by: this.uid, at: this.F.serverTimestamp() }), 9000, 'slow'); return true; } catch (e) { console.warn('report', e.message); return false; } }
+  async report(id, o) { try { const by = await this.login(); await this.once('PUT', 'reports/' + id, { ...o, by, at: { '.sv': 'timestamp' } }); return true; } catch (e) { console.warn('report', e.message); return false; } }
   // 이 폰에서 온라인으로 들어간 적이 있는지
   get known() { try { return !!this.uid || Object.keys(localStorage).some(k => k.startsWith('firebase:authUser:') && k.endsWith(':' + this.name)); } catch { return !!this.uid; } }
   // 방과 익명 번호를 서버에서 지운다. 다음에 들어가면 새 번호를 받는다
