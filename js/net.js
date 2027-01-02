@@ -24,10 +24,20 @@ export class Net {
   // 방금까지 서버와 말이 통했는지. 끊긴 것을 가장 빨리 아는 방법은 보낸 말에 답이 오는지 보는 것이다
   get fresh() { return this.online && performance.now() - this.acked < 6000; }
   open() { if (this.ready) { if (this.uid) { this.F.goOnline(this.db); if (!this.online) return this.line(); } return this.ready; } this.ready = late(this.start(), 15000, 'slow').catch(e => { this.ready = null; throw e; }); return this.ready; }
-  async start() {
+  // 익명 번호만 받는다. 서버 저장은 이것만 쓰고, 방을 쓸 때처럼 계속 이어 두지 않는다
+  login() { if (this.uid) return Promise.resolve(this.uid); return this.lg ||= late((async () => {
     const F = this.F = this.F || await import('../lib/fb.js'), E = window.kongEmu; // kongEmu: 시험할 때 내 컴퓨터의 연습 서버로 잇는다
-    if (!this.app) { this.app = F.initializeApp(CFG, this.name); this.auth = F.initializeAuth(this.app, { persistence: this.mem ? F.inMemoryPersistence : F.browserLocalPersistence }); this.db = F.getDatabase(this.app); if (E) { F.forceWebSockets(); F.connectAuthEmulator(this.auth, 'http://' + E.auth, { disableWarnings: true }); F.connectDatabaseEmulator(this.db, ...E.db); } }
-    if (this.app) F.goOnline(this.db); await this.auth.authStateReady(); if (!this.auth.currentUser) await F.signInAnonymously(this.auth); this.uid = this.auth.currentUser.uid;
+    if (!this.app) { this.app = F.initializeApp(CFG, this.name); this.auth = F.initializeAuth(this.app, { persistence: this.mem ? F.inMemoryPersistence : F.browserLocalPersistence }); if (E) F.connectAuthEmulator(this.auth, 'http://' + E.auth, { disableWarnings: true }); }
+    await this.auth.authStateReady(); if (!this.auth.currentUser) await F.signInAnonymously(this.auth); return this.uid = this.auth.currentUser.uid;
+  })(), 12000, 'slow').finally(() => { this.lg = null; }); }
+  // 이어 두지 않고 한 번만 읽고 쓴다
+  async once(method, p, body, keepalive) {
+    await this.login(); const t = await this.auth.currentUser.getIdToken(), q = { method, cache: 'no-store', keepalive: !!keepalive }; if (body !== undefined) q.body = JSON.stringify(body);
+    const r = await late(fetch(CFG.databaseURL + '/' + p + '.json?auth=' + t + (method === 'GET' ? '' : '&print=silent'), q), 12000, 'slow'); if (r.status === 401 || r.status === 403) throw new Error('deny'); if (!r.ok) throw new Error('http ' + r.status); return method === 'GET' ? r.json() : null;
+  }
+  async start() {
+    await this.login(); const F = this.F, E = window.kongEmu; if (!this.db) { this.db = F.getDatabase(this.app); if (E) { F.forceWebSockets(); F.connectDatabaseEmulator(this.db, ...E.db); } }
+    F.goOnline(this.db);
     if (!this.watching) { this.watching = 1; F.onValue(this.ref('.info/serverTimeOffset'), s => { this.skew = s.val() || 0; }); F.onValue(this.ref('.info/connected'), s => { this.online = !!s.val(); if (this.online) { this.acked = performance.now(); this.back(); } this.on.net?.(this.online); });
       // 방에 있는데 끊겼으면 오래 쉬지 말고 몇 초마다 다시 이어 본다
       setInterval(() => { if (this.code && !this.online && !document.hidden && navigator.onLine !== false) { F.goOffline(this.db); F.goOnline(this.db); } }, 4000); }
